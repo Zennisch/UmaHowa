@@ -27,8 +27,33 @@ pub fn latest_support_card_bonus(conn: &Connection) -> AppResult<i64> {
     Ok(val.unwrap_or(0))
 }
 
-fn fetch_matching_match_ids(conn: &Connection, window: SampleWindow) -> AppResult<Vec<i64>> {
-    let mut ids = Vec::new();
+enum WindowCte {
+    CurrentLineup(String),
+    LastN(u32),
+    AllTime,
+}
+
+impl WindowCte {
+    fn cte_sql(&self) -> &'static str {
+        match self {
+            WindowCte::CurrentLineup(_) => {
+                "WITH selected_matches(id) AS (
+                    SELECT m.id FROM matches m
+                    JOIN lineup_epochs e ON e.id = m.lineup_epoch_id
+                    WHERE e.lineup_hash = ?1
+                 )"
+            }
+            WindowCte::LastN(_) => {
+                "WITH selected_matches(id) AS (
+                    SELECT id FROM matches ORDER BY captured_at DESC, id DESC LIMIT ?1
+                 )"
+            }
+            WindowCte::AllTime => "WITH selected_matches(id) AS (SELECT id FROM matches)",
+        }
+    }
+}
+
+fn resolve_window_cte(conn: &Connection, window: SampleWindow) -> AppResult<Option<WindowCte>> {
     match window {
         SampleWindow::CurrentLineup => {
             let latest_hash: Option<String> = conn
@@ -38,40 +63,11 @@ fn fetch_matching_match_ids(conn: &Connection, window: SampleWindow) -> AppResul
                     |r| r.get(0),
                 )
                 .optional()?;
-            if let Some(hash) = latest_hash {
-                let mut stmt = conn.prepare(
-                    "SELECT m.id FROM matches m
-                     JOIN lineup_epochs e ON e.id = m.lineup_epoch_id
-                     WHERE e.lineup_hash = ?1
-                     ORDER BY m.captured_at ASC, m.id ASC",
-                )?;
-                let rows = stmt.query_map(params![hash], |r| r.get::<_, i64>(0))?;
-                for row in rows {
-                    ids.push(row?);
-                }
-            }
+            Ok(latest_hash.map(WindowCte::CurrentLineup))
         }
-        SampleWindow::LastN(n) => {
-            let mut stmt = conn.prepare(
-                "SELECT id FROM (
-                    SELECT id, captured_at FROM matches ORDER BY captured_at DESC, id DESC LIMIT ?1
-                 ) ORDER BY captured_at ASC, id ASC",
-            )?;
-            let rows = stmt.query_map(params![n], |r| r.get::<_, i64>(0))?;
-            for row in rows {
-                ids.push(row?);
-            }
-        }
-        SampleWindow::AllTime => {
-            let mut stmt =
-                conn.prepare("SELECT id FROM matches ORDER BY captured_at ASC, id ASC")?;
-            let rows = stmt.query_map([], |r| r.get::<_, i64>(0))?;
-            for row in rows {
-                ids.push(row?);
-            }
-        }
+        SampleWindow::LastN(n) => Ok(Some(WindowCte::LastN(n))),
+        SampleWindow::AllTime => Ok(Some(WindowCte::AllTime)),
     }
-    Ok(ids)
 }
 
 fn fetch_latest_lineup_slots(conn: &Connection) -> AppResult<Vec<LineupSlotSnapshot>> {
@@ -88,6 +84,34 @@ fn fetch_latest_lineup_slots(conn: &Connection) -> AppResult<Vec<LineupSlotSnaps
     }
 }
 
+fn empty_squad_overview(window: SampleWindow, latest_bonus: i64) -> SquadOverviewDto {
+    SquadOverviewDto {
+        window,
+        has_data: false,
+        latest_support_card_bonus: latest_bonus,
+        banner: TeamFormBannerDto {
+            avg_adjusted_score: 0,
+            p10_score: 0,
+            p90_score: 0,
+            delta_vs_prev_window: None,
+            total_matches: 0,
+            non_parfait_matches: 0,
+            parfait_matches: 0,
+            series: TeamSeries::Individual(Vec::new()),
+        },
+        distances: (1..=5u8)
+            .map(|d| DistanceColumnDto {
+                distance_type: d,
+                distance_label: distance_label(d).to_string(),
+                avg_round_score: 0,
+                style_comp_tag: String::new(),
+                issue_count: 0,
+                umas: Vec::new(),
+            })
+            .collect(),
+    }
+}
+
 pub fn query_squad_overview(
     db: &Database,
     catalog: &CatalogStore,
@@ -95,65 +119,47 @@ pub fn query_squad_overview(
 ) -> AppResult<SquadOverviewDto> {
     let conn = db.conn()?;
     let latest_bonus = latest_support_card_bonus(&conn)?;
-    let match_ids = fetch_matching_match_ids(&conn, window)?;
-
-    if match_ids.is_empty() {
-        return Ok(SquadOverviewDto {
-            window,
-            has_data: false,
-            latest_support_card_bonus: latest_bonus,
-            banner: TeamFormBannerDto {
-                avg_adjusted_score: 0,
-                p10_score: 0,
-                p90_score: 0,
-                delta_vs_prev_window: None,
-                total_matches: 0,
-                non_parfait_matches: 0,
-                parfait_matches: 0,
-                series: TeamSeries::Individual(Vec::new()),
-            },
-            distances: (1..=5u8)
-                .map(|d| DistanceColumnDto {
-                    distance_type: d,
-                    distance_label: distance_label(d).to_string(),
-                    avg_round_score: 0,
-                    style_comp_tag: String::new(),
-                    issue_count: 0,
-                    umas: Vec::new(),
-                })
-                .collect(),
-        });
-    }
-
-    let id_set_sql = match_ids
-        .iter()
-        .map(|id| id.to_string())
-        .collect::<Vec<_>>()
-        .join(",");
+    let Some(cte) = resolve_window_cte(&conn, window)? else {
+        return Ok(empty_squad_overview(window, latest_bonus));
+    };
 
     // Load match-level totals normalized to latest_support_card_bonus
-    let mut raw_runs: Vec<(i64, i64, u32, bool)> = Vec::with_capacity(match_ids.len());
+    let mut raw_runs: Vec<(i64, i64, u32, bool)> = Vec::new();
     {
         let sql = format!(
-            "SELECT id, captured_at, base_total_score, used_parfait
-             FROM matches
-             WHERE id IN ({id_set_sql})
-             ORDER BY captured_at ASC, id ASC"
+            "{}
+             SELECT m.id, m.captured_at, m.base_total_score, m.used_parfait
+             FROM matches m
+             JOIN selected_matches sm ON sm.id = m.id
+             ORDER BY m.captured_at ASC, m.id ASC",
+            cte.cte_sql()
         );
         let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map([], |r| {
+        let map_row = |r: &rusqlite::Row<'_>| {
             Ok((
                 r.get::<_, i64>(0)?,
                 r.get::<_, i64>(1)?,
                 r.get::<_, i64>(2)?,
                 r.get::<_, i64>(3)? != 0,
             ))
-        })?;
-        for row in rows {
-            let (mid, cap_at, base_total, parfait) = row?;
+        };
+        let rows: Vec<_> = match &cte {
+            WindowCte::CurrentLineup(h) => stmt
+                .query_map(params![h], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::LastN(n) => stmt
+                .query_map(params![n], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::AllTime => stmt.query_map([], map_row)?.collect::<Result<_, _>>()?,
+        };
+        for (mid, cap_at, base_total, parfait) in rows {
             let adj = normalize_score(base_total, latest_bonus, 1.0);
             raw_runs.push((mid, cap_at, adj, parfait));
         }
+    }
+
+    if raw_runs.is_empty() {
+        return Ok(empty_squad_overview(window, latest_bonus));
     }
 
     let mut clean_scores: Vec<f64> = raw_runs
@@ -242,13 +248,15 @@ pub fn query_squad_overview(
     let mut entries_by_uma: HashMap<(u8, i64), Vec<EntryRow>> = HashMap::new();
     {
         let sql = format!(
-            "SELECT distance_type, trained_chara_id, chara_id, running_style, is_ace,
-                    finish_order, unique_procced, hit_zero_hp, base_score_total, used_parfait
-             FROM uma_race_entries
-             WHERE match_id IN ({id_set_sql})"
+            "{}
+             SELECT e.distance_type, e.trained_chara_id, e.chara_id, e.running_style, e.is_ace,
+                    e.finish_order, e.unique_procced, e.hit_zero_hp, e.base_score_total, e.used_parfait
+             FROM uma_race_entries e
+             JOIN selected_matches sm ON sm.id = e.match_id",
+            cte.cte_sql()
         );
         let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map([], |r| {
+        let map_row = |r: &rusqlite::Row<'_>| {
             let base_total: i64 = r.get(8)?;
             let is_ace = r.get::<_, i64>(4)? != 0;
             let adj_score =
@@ -267,9 +275,17 @@ pub fn query_squad_overview(
                 },
                 r.get::<_, i64>(9)? != 0,
             ))
-        })?;
-        for row in rows {
-            let (entry, parfait) = row?;
+        };
+        let rows: Vec<_> = match &cte {
+            WindowCte::CurrentLineup(h) => stmt
+                .query_map(params![h], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::LastN(n) => stmt
+                .query_map(params![n], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::AllTime => stmt.query_map([], map_row)?.collect::<Result<_, _>>()?,
+        };
+        for (entry, parfait) in rows {
             if !parfait || non_parfait_matches == 0 {
                 entries_by_uma
                     .entry((entry.distance_type, entry.trained_chara_id))
@@ -283,22 +299,32 @@ pub fn query_squad_overview(
     let mut round_comp_by_dist: HashMap<u8, (String, u32)> = HashMap::new();
     {
         let sql = format!(
-            "SELECT distance_type, style_comp_tag, base_team_bonus
-             FROM match_rounds
-             WHERE match_id IN ({id_set_sql})
-             ORDER BY id DESC"
+            "{}
+             SELECT r.distance_type, r.style_comp_tag, r.base_team_bonus
+             FROM match_rounds r
+             JOIN selected_matches sm ON sm.id = r.match_id
+             ORDER BY r.id DESC",
+            cte.cte_sql()
         );
         let mut stmt = conn.prepare(&sql)?;
         let mut bonus_acc: HashMap<u8, (i64, u32)> = HashMap::new();
-        let rows = stmt.query_map([], |r| {
+        let map_row = |r: &rusqlite::Row<'_>| {
             Ok((
                 r.get::<_, u8>(0)?,
                 r.get::<_, String>(1)?,
                 r.get::<_, i64>(2)?,
             ))
-        })?;
-        for row in rows {
-            let (d, tag, bonus) = row?;
+        };
+        let rows: Vec<_> = match &cte {
+            WindowCte::CurrentLineup(h) => stmt
+                .query_map(params![h], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::LastN(n) => stmt
+                .query_map(params![n], map_row)?
+                .collect::<Result<_, _>>()?,
+            WindowCte::AllTime => stmt.query_map([], map_row)?.collect::<Result<_, _>>()?,
+        };
+        for (d, tag, bonus) in rows {
             round_comp_by_dist.entry(d).or_insert((tag, 0));
             let acc = bonus_acc.entry(d).or_insert((0, 0));
             acc.0 += bonus;

@@ -5,6 +5,7 @@ pub mod sync;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::RwLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use sha2::{Digest, Sha256};
 
@@ -142,15 +143,27 @@ impl CatalogStore {
     }
 }
 
+static TMP_WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
 pub fn atomic_write_bytes(dest: &Path, bytes: &[u8]) -> AppResult<()> {
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let tmp = dest.with_extension("tmp");
+    let seq = TMP_WRITE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let stem = dest.file_name().and_then(|n| n.to_str()).unwrap_or("asset");
+    let tmp = dest.with_file_name(format!("{stem}.{}.{seq}.tmp", std::process::id()));
     std::fs::write(&tmp, bytes)?;
-    if dest.exists() {
-        let _ = std::fs::remove_file(dest);
+    if let Err(err) = std::fs::rename(&tmp, dest) {
+        if dest.exists() {
+            let _ = std::fs::remove_file(dest);
+            if let Err(err2) = std::fs::rename(&tmp, dest) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(err2.into());
+            }
+        } else {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(err.into());
+        }
     }
-    std::fs::rename(&tmp, dest)?;
     Ok(())
 }

@@ -374,9 +374,10 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
 
             let base_total = base_placement + base_unique + base_skills + base_positioning;
             let ace_mult = if is_ace { 1.1 } else { 1.0 };
+            let ace_weighted_base = ((base_total as f64) * ace_mult).round() as i64;
             let adj_total = ((base_total as f64) * support_mult * ace_mult).round() as i64;
 
-            round_base_sum += base_total;
+            round_base_sum += ace_weighted_base;
             round_adj_sum += adj_total;
 
             let horse_idx = (ph.frame_order.saturating_sub(1)) as usize;

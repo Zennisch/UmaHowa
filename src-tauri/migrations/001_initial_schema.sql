@@ -148,5 +148,5 @@ CREATE INDEX idx_matches_time            ON matches(captured_at DESC);
 CREATE INDEX idx_entries_snapshot_time   ON uma_race_entries(trained_chara_id, used_parfait, captured_at DESC);
 CREATE INDEX idx_entries_chara_dist      ON uma_race_entries(chara_id, distance_type, trained_chara_id);
 CREATE INDEX idx_entries_match           ON uma_race_entries(match_id);
-CREATE INDEX idx_skills_snapshot         ON uma_skill_activations(trained_chara_id, skill_id, procced);
+CREATE INDEX idx_skills_snapshot         ON uma_skill_activations(trained_chara_id, distance_type, skill_id, procced);
 CREATE INDEX idx_skills_archetype        ON uma_skill_activations(distance_type, running_style, skill_id, same_style_count, procced);

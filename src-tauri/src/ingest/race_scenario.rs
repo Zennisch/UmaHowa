@@ -255,17 +255,20 @@ pub fn decode_race_scenario(b64: &str) -> AppResult<ParsedRoundScenario> {
 
         // event_type == 3: SKILL(horseIdx, skillId, ...)
         if event_type == 3 && params.len() >= 2 {
-            let h_idx = params[0] as usize;
-            let skill_id = params[1] as u32;
-            if h_idx < horse_num {
+            if let (Ok(h_idx), Ok(skill_id)) =
+                (usize::try_from(params[0]), u32::try_from(params[1]))
+                && h_idx < horse_num
+                && skill_id > 0
+            {
                 skill_events.push((frame_time, h_idx, skill_id));
             }
-        } else if event_type == 5 && !params.is_empty() {
+        } else if event_type == 5
+            && !params.is_empty()
+            && let Ok(h_idx) = usize::try_from(params[0])
+            && h_idx < horse_num
+        {
             // event_type == 5: COMPETE_FIGHT (Duel)
-            let h_idx = params[0] as usize;
-            if h_idx < horse_num {
-                duel_horses[h_idx] = true;
-            }
+            duel_horses[h_idx] = true;
         }
     }
 

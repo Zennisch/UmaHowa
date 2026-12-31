@@ -95,6 +95,35 @@ fn real_tt_file_ingest_dedup_and_analytics() {
     assert_eq!(overview.banner.total_matches, 1);
     assert_eq!(overview.distances.len(), 5);
 
+    // Banner avg_adjusted_score must match sum of 5 distance columns (Ace x1.1 included in both!)
+    let sum_5_distances: u32 = overview.distances.iter().map(|d| d.avg_round_score).sum();
+    let diff_banner = (overview.banner.avg_adjusted_score as i64 - sum_5_distances as i64).abs();
+    assert!(
+        diff_banner <= 15,
+        "Banner ({}) and sum of 5 distances ({}) diverged by {diff_banner}",
+        overview.banner.avg_adjusted_score,
+        sum_5_distances
+    );
+
+    // Verify race_scenario horse_idx == frame_order - 1 matches chara_result finish_order
+    let raw_file: RawTeamTrialFile =
+        serde_json::from_str(&std::fs::read_to_string(&sample).unwrap()).unwrap();
+    for rr in &raw_file.race_result_array {
+        let decoded = uma_howa_lib::ingest::race_scenario::decode_race_scenario(&rr.race_scenario)
+            .expect("decode real scenario");
+        for cr in rr.chara_result_array.iter().filter(|c| c.team_id == 1) {
+            let h_idx = (cr.frame_order - 1) as usize;
+            let scen_order = decoded.horses[h_idx].finish_order;
+            // hakuraku / race_scenario finish_order is 0-indexed (0..11) vs 1-indexed (1..12)
+            assert!(
+                scen_order + 1 == cr.finish_order as i32 || scen_order == cr.finish_order as i32,
+                "Mismatch finish_order for frame_order={}: scenario={scen_order}, json={}",
+                cr.frame_order,
+                cr.finish_order
+            );
+        }
+    }
+
     let first_uma = &overview.distances[0].umas[0];
     let t2 = Instant::now();
     let deep = get_uma_deep_dive(

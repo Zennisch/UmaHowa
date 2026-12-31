@@ -336,6 +336,13 @@ fn translate_single_atom(a: &Atom<'_>, dict: &SkillDictionary) -> String {
         }
         "seconds" => format!("{} {} {}s", def.label, a.op, a.val),
         "percent" => format!("{} {} {}%", def.label, a.op, a.val),
+        "decimeters" => {
+            if let Ok(dm) = a.val.parse::<f64>() {
+                format!("{} {} {:.1}m", def.label, a.op, dm / 10.0)
+            } else {
+                format!("{} {} {}", def.label, a.op, a.val)
+            }
+        }
         _ => format!("{} {} {}", def.label, a.op, a.val),
     }
 }

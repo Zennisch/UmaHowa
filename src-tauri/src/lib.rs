@@ -65,11 +65,11 @@ pub fn run() {
         .manage(state)
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
-            // 1. Startup catch-up ingest
+            // 1. Startup catch-up ingest on blocking thread pool (avoids starving Tokio workers)
             let handle = app.handle().clone();
             let db_bg = Arc::clone(&db);
             let captures_dir = paths.captures_dir.clone();
-            tauri::async_runtime::spawn(async move {
+            tauri::async_runtime::spawn_blocking(move || {
                 match scan_captures_dir(&db_bg, &captures_dir) {
                     Ok(batch) if batch.ingested_count > 0 => {
                         let _ = handle.emit("captures:ingested", batch);

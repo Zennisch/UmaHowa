@@ -57,10 +57,9 @@ pub fn query_uma_deep_dive(
     let equipped_set: HashSet<u32> = equipped_skills.iter().map(|s| s.id).collect();
     let (name, color_main) = catalog.chara_name_and_color(chara_id);
 
-    // 2. Load ALL non-parfait race entries for this trained_chara_id on this distance (independent of CurrentLineup!)
+    // 2. Load ALL non-parfait race entries for this trained_chara_id on this distance (fallback to all if only parfait)
     struct EntrySample {
         match_id: i64,
-        round_id: i64,
         captured_at: i64,
         running_style: u8,
         same_style_count: u8,
@@ -72,39 +71,49 @@ pub fn query_uma_deep_dive(
         adj_score: u32,
     }
 
-    let mut samples = Vec::new();
-    {
+    let load_samples = |include_parfait: bool| -> AppResult<Vec<EntrySample>> {
+        let mut out = Vec::new();
         let mut stmt = conn.prepare(
-            "SELECT match_id, round_id, captured_at, running_style, same_style_count, is_ace,
+            "SELECT match_id, captured_at, running_style, same_style_count, is_ace,
                     finish_order, hit_zero_hp, is_late_start, unique_procced, base_score_total
              FROM uma_race_entries
-             WHERE trained_chara_id = ?1 AND distance_type = ?2 AND used_parfait = 0
+             WHERE trained_chara_id = ?1 AND distance_type = ?2 AND (?3 = 1 OR used_parfait = 0)
              ORDER BY captured_at ASC, id ASC",
         )?;
-        let rows = stmt.query_map(params![trained_chara_id, distance_type], |r| {
-            let is_ace = r.get::<_, i64>(5)? != 0;
-            let base_total: i64 = r.get(10)?;
-            Ok(EntrySample {
-                match_id: r.get(0)?,
-                round_id: r.get(1)?,
-                captured_at: r.get(2)?,
-                running_style: r.get(3)?,
-                same_style_count: r.get(4)?,
-                is_ace,
-                finish_order: r.get(6)?,
-                hit_zero_hp: r.get::<_, i64>(7)? != 0,
-                is_late_start: r.get::<_, i64>(8)? != 0,
-                unique_procced: r.get::<_, i64>(9)? != 0,
-                adj_score: normalize_score(
-                    base_total,
-                    latest_bonus,
-                    if is_ace { 1.1 } else { 1.0 },
-                ),
-            })
-        })?;
+        let rows = stmt.query_map(
+            params![trained_chara_id, distance_type, i64::from(include_parfait)],
+            |r| {
+                let is_ace = r.get::<_, i64>(4)? != 0;
+                let base_total: i64 = r.get(9)?;
+                Ok(EntrySample {
+                    match_id: r.get(0)?,
+                    captured_at: r.get(1)?,
+                    running_style: r.get(2)?,
+                    same_style_count: r.get(3)?,
+                    is_ace,
+                    finish_order: r.get(5)?,
+                    hit_zero_hp: r.get::<_, i64>(6)? != 0,
+                    is_late_start: r.get::<_, i64>(7)? != 0,
+                    unique_procced: r.get::<_, i64>(8)? != 0,
+                    adj_score: normalize_score(
+                        base_total,
+                        latest_bonus,
+                        if is_ace { 1.1 } else { 1.0 },
+                    ),
+                })
+            },
+        )?;
         for row in rows {
-            samples.push(row?);
+            out.push(row?);
         }
+        Ok(out)
+    };
+
+    let mut include_parfait_fallback = false;
+    let mut samples = load_samples(false)?;
+    if samples.is_empty() {
+        samples = load_samples(true)?;
+        include_parfait_fallback = !samples.is_empty();
     }
 
     let total_runs = samples.len() as u32;
@@ -176,27 +185,32 @@ pub fn query_uma_deep_dive(
     // 3. Deterministic Data Observations (only when N >= 10)
     let mut observations = Vec::new();
     if total_runs >= 10 {
-        let overlap_samples: Vec<&EntrySample> =
-            samples.iter().filter(|s| s.same_style_count >= 2).collect();
-        if overlap_samples.len() * 2 >= samples.len() {
-            // Check how often this Uma leads her same-style group at mid-race
-            let round_ids_sql = overlap_samples
-                .iter()
-                .map(|s| s.round_id.to_string())
-                .collect::<Vec<_>>()
-                .join(",");
+        let overlap_count = samples.iter().filter(|s| s.same_style_count >= 2).count();
+        if overlap_count * 2 >= samples.len() {
+            // Check how often this Uma leads her same-style group at mid-race (pure SQL subquery)
             let mut my_mid_leads = 0u32;
             let mut valid_mid = 0u32;
-            let sql = format!(
-                "SELECT round_id, trained_chara_id, mid_race_order
-                 FROM uma_race_entries
-                 WHERE round_id IN ({round_ids_sql}) AND running_style = ?1 AND mid_race_order IS NOT NULL"
-            );
-            let mut stmt = conn.prepare(&sql)?;
+            let mut stmt = conn.prepare(
+                "SELECT e2.round_id, e2.trained_chara_id, e2.mid_race_order
+                 FROM uma_race_entries e2
+                 WHERE e2.round_id IN (
+                     SELECT round_id FROM uma_race_entries
+                     WHERE trained_chara_id = ?1 AND distance_type = ?2
+                       AND (?3 = 1 OR used_parfait = 0) AND same_style_count >= 2
+                 )
+                   AND e2.running_style = ?4
+                   AND e2.mid_race_order IS NOT NULL",
+            )?;
             let mut by_round: HashMap<i64, Vec<(i64, u8)>> = HashMap::new();
-            let rows = stmt.query_map(params![running_style], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, u8>(2)?))
-            })?;
+            let rows = stmt.query_map(
+                params![
+                    trained_chara_id,
+                    distance_type,
+                    i64::from(include_parfait_fallback),
+                    running_style
+                ],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, u8>(2)?)),
+            )?;
             for row in rows {
                 let (rid, tid, mo) = row?;
                 by_round.entry(rid).or_default().push((tid, mo));
@@ -365,16 +379,16 @@ pub fn query_uma_deep_dive(
         0
     };
 
-    // 5. Current Build Skill Audit
+    // 5. Current Build Skill Audit (scoped to this distance_type)
     let mut skill_audit = Vec::new();
     {
         let mut stmt = conn.prepare(
             "SELECT skill_id, SUM(procced) AS procs, COUNT(*) AS tot, AVG(trigger_phase) AS avg_ph
              FROM uma_skill_activations
-             WHERE trained_chara_id = ?1
+             WHERE trained_chara_id = ?1 AND distance_type = ?2
              GROUP BY skill_id",
         )?;
-        let rows = stmt.query_map(params![trained_chara_id], |r| {
+        let rows = stmt.query_map(params![trained_chara_id, distance_type], |r| {
             Ok((
                 r.get::<_, u32>(0)?,
                 r.get::<_, u32>(1)?,

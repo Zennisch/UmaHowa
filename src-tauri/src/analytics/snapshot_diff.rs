@@ -75,10 +75,10 @@ fn load_snapshot_stats(
     let mut stmt = conn.prepare(
         "SELECT skill_id, CAST(SUM(procced) AS REAL) / COUNT(*)
          FROM uma_skill_activations
-         WHERE trained_chara_id = ?1
+         WHERE trained_chara_id = ?1 AND distance_type = ?2
          GROUP BY skill_id",
     )?;
-    let rows = stmt.query_map(params![trained_chara_id], |r| {
+    let rows = stmt.query_map(params![trained_chara_id, distance_type], |r| {
         Ok((r.get::<_, u32>(0)?, r.get::<_, f64>(1)?))
     })?;
     for row in rows {
