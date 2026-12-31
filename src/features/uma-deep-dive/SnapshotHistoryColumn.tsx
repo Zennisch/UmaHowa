@@ -173,10 +173,10 @@ export function SnapshotHistoryColumn({ data, onSelectSnapshot }: SnapshotHistor
                 Math.abs(diff.base_unique_rate - diff.target_unique_rate) >= 3.0) && (
                 <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-soft)] px-2.5 py-2 flex items-center gap-2.5">
                   <span
-                    className={`px-2 py-1 rounded-md text-[10.5px] font-extrabold font-num shrink-0 min-w-[70px] text-center ${
+                    className={`px-2 py-1 rounded-md border text-[10.5px] font-extrabold font-num shrink-0 min-w-[70px] text-center ${
                       diff.d_unique_score >= 0
-                        ? "bg-[#DBEAFE] text-[#2563EB]"
-                        : "bg-[#FFF1F2] text-[#E11D48]"
+                        ? "bg-[#DBEAFE] text-[#2563EB] border-[#BFDBFE]"
+                        : "bg-[#FFF1F2] text-[#E11D48] border-[#FECDD3]"
                     }`}
                   >
                     {formatSignedPts(diff.d_unique_score)} pts

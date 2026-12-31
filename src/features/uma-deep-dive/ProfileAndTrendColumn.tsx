@@ -44,11 +44,11 @@ export function ProfileAndTrendColumn({ data }: ProfileAndTrendColumnProps) {
   const { profile, consistency, score_chart, observations, teammate_breakdown } = data;
 
   const stats = [
-    { label: "SPD", val: profile.speed, color: "var(--stat-spd)", bg: "var(--stat-spd-bg)" },
-    { label: "STA", val: profile.stamina, color: "var(--stat-sta)", bg: "var(--stat-sta-bg)" },
-    { label: "POW", val: profile.power, color: "var(--stat-pow)", bg: "var(--stat-pow-bg)" },
-    { label: "GUTS", val: profile.guts, color: "var(--stat-guts)", bg: "var(--stat-guts-bg)" },
-    { label: "WIT", val: profile.wiz, color: "var(--stat-wit)", bg: "var(--stat-wit-bg)" },
+    { label: "SPD", val: profile.speed, color: "var(--stat-spd)", bg: "var(--stat-spd-bg)", border: "#BFDBFE" },
+    { label: "STA", val: profile.stamina, color: "var(--stat-sta)", bg: "var(--stat-sta-bg)", border: "#FECDD3" },
+    { label: "POW", val: profile.power, color: "var(--stat-pow)", bg: "var(--stat-pow-bg)", border: "#FDE68A" },
+    { label: "GUTS", val: profile.guts, color: "var(--stat-guts)", bg: "var(--stat-guts-bg)", border: "#FBCFE8" },
+    { label: "WIT", val: profile.wiz, color: "var(--stat-wit)", bg: "var(--stat-wit-bg)", border: "#BBF7D0" },
   ];
 
   // Aptitudes array: [0]=turf, [1]=dirt, [2]=short, [3]=mile, [4]=med, [5]=long, [6]=front, [7]=pace, [8]=late, [9]=end
@@ -108,7 +108,7 @@ export function ProfileAndTrendColumn({ data }: ProfileAndTrendColumnProps) {
               className="h-7 rounded-lg px-1.5 flex items-center justify-between gap-1 border"
               style={{
                 backgroundColor: st.bg,
-                borderColor: `${st.color}38`,
+                borderColor: st.border,
               }}
             >
               <span

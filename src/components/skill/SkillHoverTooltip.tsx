@@ -188,7 +188,11 @@ export function SkillHoverTrigger({ skillId, children }: SkillHoverTriggerProps)
                             cond={tr.condition_natural}
                           />
                         ) : (
-                          <RawConditionView pre={tr.precondition_raw} cond={tr.condition_raw} />
+                          <RawConditionView
+                            pre={tr.precondition_raw}
+                            cond={tr.condition_raw}
+                            inTriggerBox
+                          />
                         )}
                         <div className="flex flex-col gap-1">
                           {tr.effects.map((eff, idx) => (
@@ -359,16 +363,27 @@ function splitRawDslLines(raw: string): string[] {
   return lines;
 }
 
-function RawConditionView({ pre, cond }: { pre: string | null; cond: string }) {
+function RawConditionView({
+  pre,
+  cond,
+  inTriggerBox = false,
+}: {
+  pre: string | null;
+  cond: string;
+  inTriggerBox?: boolean;
+}) {
   const preLines = pre ? splitRawDslLines(pre) : [];
   const condLines = splitRawDslLines(cond);
+  const boxBg = inTriggerBox ? "bg-white" : "bg-[#EEF3F0]";
 
   return (
     <div className="flex flex-col gap-1.5">
       {preLines.length > 0 && (
         <div className="flex flex-col gap-1">
           <span className="text-[10px] font-bold text-[var(--text-muted)]">PRECONDITION</span>
-          <div className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5">
+          <div
+            className={`rounded-lg ${boxBg} border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5`}
+          >
             {preLines.map((line, i) => (
               <div key={i} className={line === "@" ? "text-[#2563EB] font-bold" : ""}>
                 {line}
@@ -377,7 +392,9 @@ function RawConditionView({ pre, cond }: { pre: string | null; cond: string }) {
           </div>
         </div>
       )}
-      <div className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5">
+      <div
+        className={`rounded-lg ${boxBg} border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5`}
+      >
         {condLines.map((line, i) => (
           <div key={i} className={line === "@" ? "text-[#2563EB] font-bold" : ""}>
             {line}
