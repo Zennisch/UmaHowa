@@ -159,8 +159,10 @@ erDiagram
 2. **`Adjusted Individual Score`** được tính từ tổng điểm cơ sở theo 4 nhóm (`Placement`, `Unique`, `Normal Skills`, `Positioning/Other`) nhân với hệ số `Support Card Bonus` hiện tại của tài khoản (và hệ số `Ace ×1.1` khi xem đóng góp thực trong đội hình, hoặc bỏ `Ace ×1.1` khi đọ công bằng 1v1 giữa 3 đồng đội cùng cự ly), đồng thời **khử bỏ biến thiên từ bậc đối thủ và chuỗi thắng**.
 3. Các lượt chạy có sử dụng vật phẩm tăng Mood/Parfait (`use_item_id_array` không rỗng) được đánh dấu `used_parfait = 1`, hiển thị nổi bật bằng màu **Tím Berry (`#A855F7`)** trên biểu đồ nhưng **loại ra khỏi mẫu tính `Avg Adjusted` và `P10–P90` mặc định** để không làm sai lệch đường chuẩn.
 
-### 3.2. Nhận diện Kỷ nguyên Đội hình (`Lineup Epoch`)
-Mỗi khi tập hợp 15 cặp `(distance_type, trained_chara_id)` của người chơi thay đổi (dù chỉ thay 1 bản train mới của cùng một nhân vật), một bản ghi `lineup_epochs` mới được tạo (hoặc nối tiếp nếu quay lại đội hình cũ). Cửa sổ mặc định **`Current Lineup`** chỉ thống kê trên các trận thuộc epoch hiện tại để phản ánh tức thì hiệu quả của đội hình đang sử dụng.
+### 3.2. Nhận diện Kỷ nguyên Đội hình (`Lineup Epoch` & `lineup_hash`)
+- Mỗi đội hình được định danh bằng `lineup_hash` băm từ 15 bộ bốn **`(distance_type, trained_chara_id, running_style, is_ace)`** — nghĩa là thay bản train mới, đổi lối chạy (`FRONT` $\leftrightarrow$ `PACE`) hay đổi cờ `ACE` đều tạo ra một `lineup_hash` mới.
+- Bảng `lineup_epochs` lưu chuỗi các đợt chạy liên tiếp theo thời gian (`Stints`, không đặt `UNIQUE` trên `lineup_hash`). Khi người chơi chạy 40 trận với đội A $\rightarrow$ thử 1 trận đội B (run 41) $\rightarrow$ lắp lại đúng đội A cũ (run 42), cửa sổ **`Current Lineup`** trên Screen 1 truy vấn theo `lineup_hash` hiện tại nên sẽ gom đúng **40 trận đầu + trận 42 (`41` trận)** mà không bị mất lịch sử.
+- **Độc lập phạm vi trên Screen 2 (`Uma Deep-Dive`)**: Mọi thống kê chi tiết của một Uma (`Score Trend`, `Skill Audit`, `Snapshot History`, `Archetype Playbook`) truy vấn trực tiếp theo `trained_chara_id` / `(chara_id, distance_type)` / `(distance_type, running_style)` — **hoàn toàn không bị reset hay phụ thuộc vào việc người chơi thay đổi các Uma ở cự ly khác**.
 
 ### 3.3. Đo lường Biến thiên & Biểu diễn Biểu đồ Cỡ mẫu Lớn (`500 – 5,000+` trận)
 Với tập điểm chuẩn hóa $S = \{s_1, s_2, \dots, s_N\}$:
