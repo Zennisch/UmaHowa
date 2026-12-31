@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "uma-howa",
+  "productName": "UmaHowa",
   "version": "0.1.0",
   "identifier": "com.zns.uma-howa",
   "build": {
@@ -10,15 +10,23 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
-        "title": "uma-howa",
-        "width": 800,
-        "height": 600
+        "title": "UmaHowa",
+        "width": 1600,
+        "height": 900,
+        "minWidth": 1280,
+        "minHeight": 720,
+        "center": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$LOCALDATA/UmaHowa/cache/icons/**"]
+      }
     }
   },
   "bundle": {

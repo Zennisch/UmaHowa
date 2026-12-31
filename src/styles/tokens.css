@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F2F6F0;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F5F7F5;
+  --border-soft: #DCE6DF;
+
+  --lane-turf: #EBF7EE;
+  --lane-dirt: #FBF1E8;
+
+  --dist-sprint: #E84393;
+  --dist-mile: #22A85A;
+  --dist-medium: #F39C12;
+  --dist-long: #2574C7;
+  --dist-dirt: #A85832;
+
+  --stat-spd: #2563EB;
+  --stat-spd-bg: #EFF6FF;
+  --stat-sta: #E11D48;
+  --stat-sta-bg: #FFF1F2;
+  --stat-pow: #F59E0B;
+  --stat-pow-bg: #FFFBEB;
+  --stat-guts: #DB2777;
+  --stat-guts-bg: #FDF2F8;
+  --stat-wit: #16A34A;
+  --stat-wit-bg: #F0FDF4;
+
+  --rarity-unique: #2563EB;
+  --rarity-unique-bg: #DBEAFE;
+  --rarity-evolved: #EC4899;
+  --rarity-evolved-bg: #FCE7F3;
+  --rarity-rare: #F59E0B;
+  --rarity-rare-bg: #FEF3C7;
+  --rarity-normal: #64748B;
+  --rarity-normal-bg: #F1F5F9;
+
+  --run-highroll: #EAB308;
+  --run-normal: #22A85A;
+  --run-bust: #EF4444;
+  --run-parfait: #A855F7;
+
+  --text-primary: #16221C;
+  --text-secondary: #53665C;
+  --text-muted: #7C8F85;
+
+  --font-ui: "Nunito Variable", "Nunito", system-ui, sans-serif;
+  --font-num: "Outfit Variable", "Outfit", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-dsl {
+  font-family: var(--font-mono);
+}
+
+/* Custom subtle scrollbars for dense columns */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD9D0;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A9BEB0;
+}

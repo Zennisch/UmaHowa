@@ -60,8 +60,14 @@ pub fn run() {
         );
     }
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+
+    #[cfg(debug_assertions)]
+    {
+        builder = builder.plugin(tauri_plugin_mcp_bridge::init());
+    }
+
+    builder
         .manage(state)
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
