@@ -14,7 +14,7 @@ use self::dto::{
     UmaDeepDiveDto,
 };
 use self::snapshot_diff::compute_snapshot_diff;
-use self::squad_overview::{latest_support_card_bonus, query_squad_overview};
+use self::squad_overview::{latest_score_reference, query_squad_overview};
 use self::uma_deep_dive::query_uma_deep_dive;
 
 pub fn get_squad_overview(
@@ -49,13 +49,14 @@ pub fn compare_snapshots(
     distance_type: u8,
 ) -> AppResult<SnapshotDiffDto> {
     let conn = db.conn()?;
-    let latest_bonus = latest_support_card_bonus(&conn)?;
+    let (opp_rate, latest_bonus) = latest_score_reference(&conn)?;
     compute_snapshot_diff(
         &conn,
         catalog,
         current_id,
         compare_id,
         distance_type,
+        opp_rate,
         latest_bonus,
     )
 }

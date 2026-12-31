@@ -1,43 +1,47 @@
 import { useState } from "react";
-import type { ScoreChartDto } from "../../bindings";
-import { formatPts } from "../../lib/format";
+import type { ConsistencySummaryDto, ScoreChartDto } from "../../bindings";
+import { formatCompactPts, formatPts } from "../../lib/format";
 
 interface BimodalBarsAndHistogramProps {
   chart: ScoreChartDto;
+  consistency: ConsistencySummaryDto;
 }
 
-export function BimodalBarsAndHistogram({ chart }: BimodalBarsAndHistogramProps) {
+export function BimodalBarsAndHistogram({
+  chart,
+  consistency,
+}: BimodalBarsAndHistogramProps) {
   const [viewMode, setViewMode] = useState<"auto" | "runs" | "histogram">("auto");
   const [hoverText, setHoverText] = useState<string | null>(null);
 
   const effectiveMode =
     viewMode === "auto" ? (chart.total_runs > 45 ? "histogram" : "runs") : viewMode;
 
-  const width = 440;
-  const height = 94;
-  const padB = 18;
-  const plotH = height - padB - 6;
+  const width = 432;
+  const height = 84;
+  const padB = effectiveMode === "histogram" ? 16 : 4;
+  const plotH = height - padB - 4;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <div className="flex items-center gap-3 text-[11px] font-semibold text-[var(--text-secondary)]">
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[var(--stat-wit)]" />
-            Unique Procced
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-[var(--stat-sta)]" />
-            Unique Missed
-          </span>
+    <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-soft)] p-2.5">
+      {/* Top row: non-overlapping hover readout on left + mode toggle on right */}
+      <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[22px]">
+        <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+          {hoverText ? (
+            <span className="font-bold text-[var(--text-primary)]">{hoverText}</span>
+          ) : effectiveMode === "runs" ? (
+            <span>Last {chart.recent_runs.length} runs (chronological)</span>
+          ) : (
+            <span>12-bin score distribution ({chart.total_runs} runs)</span>
+          )}
         </div>
-        <div className="inline-flex rounded-md bg-[var(--bg-subtle)] p-0.5 border border-[var(--border-soft)] text-[10px] font-bold">
+        <div className="inline-flex rounded-md bg-white p-0.5 border border-[var(--border-soft)] text-[10px] font-bold shrink-0">
           <button
             type="button"
             onClick={() => setViewMode("runs")}
-            className={`px-2 py-0.5 rounded ${
+            className={`px-2 py-0.5 rounded cursor-pointer ${
               effectiveMode === "runs"
-                ? "bg-white text-[var(--text-primary)] shadow-xs"
+                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -46,114 +50,144 @@ export function BimodalBarsAndHistogram({ chart }: BimodalBarsAndHistogramProps)
           <button
             type="button"
             onClick={() => setViewMode("histogram")}
-            className={`px-2 py-0.5 rounded ${
+            className={`px-2 py-0.5 rounded cursor-pointer ${
               effectiveMode === "histogram"
-                ? "bg-white text-[var(--text-primary)] shadow-xs"
+                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
-            14-Bin Dist
+            12-Bin Dist
           </button>
         </div>
       </div>
 
-      <div className="relative">
-        {effectiveMode === "runs" ? (
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[94px]">
-            {(() => {
-              const runs = chart.recent_runs;
-              if (runs.length === 0) return null;
-              const maxScore = Math.max(...runs.map((r) => r.adj_score), 80_000);
-              const minScore = Math.min(...runs.map((r) => r.adj_score), 25_000) * 0.85;
-              const span = Math.max(maxScore - minScore, 1);
-              const gap = 3;
-              const barW = Math.max(6, Math.min(14, Math.floor((width - (runs.length - 1) * gap) / runs.length)));
-              const totalW = runs.length * barW + (runs.length - 1) * gap;
-              const startX = Math.max(0, (width - totalW) / 2);
+      {/* Plot area */}
+      {effectiveMode === "runs" ? (
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[84px]">
+          {(() => {
+            const runs = chart.recent_runs;
+            if (runs.length === 0) return null;
+            const rawMin = Math.min(...runs.map((r) => r.adj_score));
+            const rawMax = Math.max(...runs.map((r) => r.adj_score));
+            const pad = Math.max((rawMax - rawMin) * 0.18, 2_000);
+            const minScore = Math.max(0, rawMin - pad);
+            const maxScore = rawMax + pad * 0.3;
+            const span = Math.max(maxScore - minScore, 1);
 
-              return runs.map((r, i) => {
-                const h = Math.max(8, ((r.adj_score - minScore) / span) * plotH);
-                const x = startX + i * (barW + gap);
-                const y = plotH + 4 - h;
-                return (
-                  <rect
-                    key={r.match_id}
-                    x={x}
-                    y={y}
-                    width={barW}
-                    height={h}
-                    rx={3}
-                    fill={r.unique_procced ? "#16A34A" : "#E11D48"}
-                    className="cursor-pointer hover:opacity-80"
-                    onMouseEnter={() =>
-                      setHoverText(
-                        `#${r.finish_order} · ${formatPts(r.adj_score)} pts · ${
-                          r.unique_procced ? "Unique OK" : "Unique Missed"
-                        }`,
-                      )
-                    }
-                    onMouseLeave={() => setHoverText(null)}
-                  />
-                );
-              });
-            })()}
-          </svg>
-        ) : (
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[94px]">
-            {(() => {
-              const bins = chart.histogram;
-              const maxCount = Math.max(...bins.map((b) => b.procced_count + b.missed_count), 1);
-              const colW = width / bins.length;
-              return bins.map((b, i) => {
-                const total = b.procced_count + b.missed_count;
-                const missedH = (b.missed_count / maxCount) * plotH;
-                const procH = (b.procced_count / maxCount) * plotH;
-                const x = i * colW + 3;
-                const bw = colW - 6;
-                const yMissed = plotH + 4 - missedH;
-                const yProc = yMissed - procH;
+            const gap = runs.length > 30 ? 2.5 : 4;
+            const barW = Math.max(
+              5,
+              Math.min(18, (width - (runs.length - 1) * gap) / runs.length),
+            );
+            const totalW = runs.length * barW + (runs.length - 1) * gap;
+            const startX = Math.max(0, (width - totalW) / 2);
 
-                return (
-                  <g
-                    key={b.label}
-                    className="cursor-pointer"
-                    onMouseEnter={() =>
-                      setHoverText(
-                        `${b.label}: ${total} runs (${b.procced_count} Unique OK, ${b.missed_count} Missed)`,
-                      )
-                    }
-                    onMouseLeave={() => setHoverText(null)}
-                  >
-                    {b.missed_count > 0 && (
-                      <rect x={x} y={yMissed} width={bw} height={missedH} rx={2} fill="#E11D48" />
-                    )}
-                    {b.procced_count > 0 && (
-                      <rect x={x} y={yProc} width={bw} height={procH} rx={2} fill="#16A34A" />
-                    )}
-                    {(i === 0 || i === 5 || i === 9 || i === 13) && (
-                      <text
-                        x={x + bw / 2}
-                        y={height - 3}
-                        textAnchor="middle"
-                        fontSize="9"
-                        fill="#7C8F85"
-                        fontWeight="600"
-                      >
-                        {b.label}
-                      </text>
-                    )}
-                  </g>
-                );
-              });
-            })()}
-          </svg>
-        )}
+            return runs.map((r, i) => {
+              const h = Math.max(10, ((r.adj_score - minScore) / span) * plotH);
+              const x = startX + i * (barW + gap);
+              const y = plotH + 2 - h;
+              return (
+                <rect
+                  key={r.match_id}
+                  x={x}
+                  y={y}
+                  width={barW}
+                  height={h}
+                  rx={3}
+                  fill={r.unique_procced ? "#16A34A" : "#E11D48"}
+                  className="cursor-pointer hover:opacity-80"
+                  onMouseEnter={() =>
+                    setHoverText(
+                      `#${r.finish_order} · ${formatPts(r.adj_score)} pts · ${
+                        r.unique_procced ? "Unique OK" : "Unique Missed"
+                      }`,
+                    )
+                  }
+                  onMouseLeave={() => setHoverText(null)}
+                />
+              );
+            });
+          })()}
+        </svg>
+      ) : (
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[84px]">
+          {(() => {
+            const bins = chart.histogram;
+            const maxCount = Math.max(
+              ...bins.map((b) => b.procced_count + b.missed_count),
+              1,
+            );
+            const colW = width / Math.max(bins.length, 1);
+            return bins.map((b, i) => {
+              const total = b.procced_count + b.missed_count;
+              const missedH = (b.missed_count / maxCount) * plotH;
+              const procH = (b.procced_count / maxCount) * plotH;
+              const x = i * colW + 3;
+              const bw = Math.max(6, colW - 6);
+              const yMissed = plotH + 2 - missedH;
+              const yProc = yMissed - procH;
 
-        {hoverText && (
-          <div className="absolute -top-6 right-0 bg-[#16221C] text-white text-[11px] font-medium px-2 py-0.5 rounded shadow-sm pointer-events-none whitespace-nowrap">
-            {hoverText}
-          </div>
-        )}
+              const rangeLabel = b.max_exclusive
+                ? `${formatCompactPts(b.min_inclusive)}–${formatCompactPts(b.max_exclusive)}`
+                : `${formatCompactPts(b.min_inclusive)}+`;
+
+              return (
+                <g
+                  key={`${b.label}-${i}`}
+                  className="cursor-pointer"
+                  onMouseEnter={() =>
+                    setHoverText(
+                      `${rangeLabel}: ${total} runs (${b.procced_count} Unique OK, ${b.missed_count} Missed)`,
+                    )
+                  }
+                  onMouseLeave={() => setHoverText(null)}
+                >
+                  <rect x={i * colW} y={0} width={colW} height={plotH + 4} fill="transparent" />
+                  {b.missed_count > 0 && (
+                    <rect x={x} y={yMissed} width={bw} height={Math.max(2, missedH)} rx={2} fill="#E11D48" />
+                  )}
+                  {b.procced_count > 0 && (
+                    <rect x={x} y={yProc} width={bw} height={Math.max(2, procH)} rx={2} fill="#16A34A" />
+                  )}
+                  {(i === 0 || i === 4 || i === 8 || i === bins.length - 1) && (
+                    <text
+                      x={x + bw / 2}
+                      y={height - 2}
+                      textAnchor="middle"
+                      fontSize="9"
+                      fill="#7C8F85"
+                      fontWeight="700"
+                    >
+                      {b.label}
+                    </text>
+                  )}
+                </g>
+              );
+            });
+          })()}
+        </svg>
+      )}
+
+      {/* Bottom Figma-contract Caption */}
+      <div className="flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-[var(--border-soft)]/70 text-[11px] font-semibold text-[var(--text-secondary)]">
+        <span className="inline-flex items-center gap-1.5 truncate">
+          <span className="w-2 h-2 rounded-full bg-[var(--stat-wit)] shrink-0" />
+          Unique Procced:{" "}
+          <strong className="font-num text-[var(--text-primary)]">
+            {formatCompactPts(consistency.unique_procced_avg)}
+          </strong>{" "}
+          avg ({consistency.unique_procced_count})
+        </span>
+        <span className="inline-flex items-center gap-1.5 truncate">
+          <span className="w-2 h-2 rounded-full bg-[var(--stat-sta)] shrink-0" />
+          Unique Missed:{" "}
+          <strong className="font-num text-[var(--text-primary)]">
+            {consistency.unique_missed_count > 0
+              ? formatCompactPts(consistency.unique_missed_avg)
+              : "—"}
+          </strong>{" "}
+          ({consistency.unique_missed_count})
+        </span>
       </div>
     </div>
   );

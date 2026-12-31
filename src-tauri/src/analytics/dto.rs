@@ -260,13 +260,24 @@ pub struct SkillDiffItemDto {
     pub name: String,
     pub rarity: String,
     pub proc_rate: f64,
+    pub procced_count: u32,
+    pub total_races: u32,
+    pub cost: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct SnapshotDiffDto {
     pub base_id: i64,
     pub target_id: i64,
+    pub base_stats: Vec<u16>,
+    pub target_stats: Vec<u16>,
     pub stat_deltas: StatDeltasDto,
+    pub base_skill_count: u32,
+    pub target_skill_count: u32,
+    pub base_unique_rate: f64,
+    pub target_unique_rate: f64,
+    pub base_races: u32,
+    pub target_races: u32,
     pub d_avg_score: i32,
     pub d_unique_score: i32,
     pub d_skill_count: i32,

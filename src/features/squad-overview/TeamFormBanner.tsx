@@ -26,7 +26,7 @@ export function TeamFormBanner({ overview }: TeamFormBannerProps) {
       {/* Left Summary */}
       <div className="min-w-0">
         <div className="text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
-          {windowTitle} · NORMALIZED FOR OPPONENT TIER &amp; PARFAIT
+          {windowTitle} · NORMALIZED FOR OPPONENT, ACE &amp; PARFAIT
         </div>
         <div className="flex items-baseline gap-3 mt-1">
           <span className="font-num font-extrabold text-[32px] leading-none text-[var(--text-primary)]">
@@ -85,22 +85,27 @@ export function TeamFormBanner({ overview }: TeamFormBannerProps) {
           ) : (
             <>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-1.5 rounded-full bg-[#86EFAC]" />
-                40-Bucket P10–P90 Capsule
+                <span className="w-2.5 h-1.5 rounded-full bg-[#BBF7D0]" />
+                P10–P90 Range
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#15803D]" />
-                Bucket Mean
+                <span className="w-3 h-0.5 bg-[#15803D]" />
+                Mean Trend
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[var(--run-parfait)]" />
+                <span className="w-2 h-2 rounded-full border border-[var(--run-parfait)]" />
                 Has Parfait
               </span>
             </>
           )}
         </div>
 
-        <RangeCapsuleStrip series={banner.series} />
+        <RangeCapsuleStrip
+          series={banner.series}
+          teamAvg={banner.avg_adjusted_score}
+          teamP10={banner.p10_score}
+          teamP90={banner.p90_score}
+        />
       </div>
     </section>
   );

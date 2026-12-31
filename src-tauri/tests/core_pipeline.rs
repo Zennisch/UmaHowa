@@ -251,7 +251,7 @@ fn lineup_epoch_aba_stint_and_large_n_bucketing() {
     let uma_a_id = sprint_col.umas[0].trained_chara_id;
     let deep = get_uma_deep_dive(&db, &catalog, uma_a_id, 1, PlaybookStyleFilter::All).unwrap();
     assert_eq!(deep.profile.races_count, 51);
-    assert_eq!(deep.score_chart.histogram.len(), 14);
+    assert_eq!(deep.score_chart.histogram.len(), 12);
     assert!(!deep.observations.is_empty() || deep.profile.races_count >= 10);
 
     // Snapshot Diff between Team A's Uma and Team B's swapped Uma

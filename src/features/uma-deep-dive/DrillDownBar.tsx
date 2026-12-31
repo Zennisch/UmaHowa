@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import type { TeammateScoreBreakdownDto } from "../../bindings";
-import { distanceBadgeColor, formatPts } from "../../lib/format";
+import { distanceBadgeColor, formatCompactPts } from "../../lib/format";
 
 interface DrillDownBarProps {
   distanceType: number;
@@ -23,7 +23,7 @@ export function DrillDownBar({
 }: DrillDownBarProps) {
   return (
     <header className="h-[52px] bg-white border border-[var(--border-soft)] rounded-2xl px-4 flex items-center justify-between shadow-2xs shrink-0">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <button
           type="button"
           onClick={onBack}
@@ -33,14 +33,13 @@ export function DrillDownBar({
           Back to Squad
         </button>
 
+        {/* Same height (h-8) as sibling pills, rounded-lg per Figma */}
         <span
-          className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white tracking-wider"
+          className="h-8 px-3 rounded-lg inline-flex items-center text-[11px] font-extrabold text-white tracking-wider shrink-0"
           style={{ backgroundColor: distanceBadgeColor(distanceType) }}
         >
           {distanceLabel}
         </span>
-
-        <div className="h-5 w-px bg-[var(--border-soft)] mx-0.5" />
 
         <div className="flex items-center gap-1.5">
           {teammates.map((tm) => {
@@ -50,22 +49,25 @@ export function DrillDownBar({
                 key={tm.trained_chara_id}
                 type="button"
                 onClick={() => onSelectTeammate(tm.trained_chara_id)}
-                className={`h-8 px-3 rounded-full text-xs font-bold border inline-flex items-center gap-2 transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
                     ? "bg-[#EBF7EE] text-[#15803D] border-[#86EFAC] shadow-2xs"
                     : "bg-white text-[var(--text-secondary)] border-[var(--border-soft)] hover:bg-[var(--bg-subtle)]"
                 }`}
               >
+                {active && <span className="w-2 h-2 rounded-full bg-[#22A85A] shrink-0" />}
                 <span>{tm.name}</span>
-                <span className="font-num text-[11px] opacity-80">{formatPts(tm.total)}</span>
+                <span className="font-num text-[11px] opacity-80">
+                  · {formatCompactPts(tm.total)}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="text-xs font-bold text-[var(--text-secondary)] font-num">
-        Viewing: Snapshot #{selectedTrainedCharaId.toLocaleString("en-US")} · {racesCount} races
+      <div className="h-8 px-3 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-soft)] inline-flex items-center text-xs font-bold text-[var(--text-secondary)] font-num">
+        Viewing: Snapshot #{selectedTrainedCharaId.toLocaleString("en-US")} ({racesCount} races)
       </div>
     </header>
   );

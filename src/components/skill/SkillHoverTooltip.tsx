@@ -327,18 +327,62 @@ function NaturalConditionView({ pre, cond }: { pre: string[][]; cond: string[][]
   );
 }
 
+function formatRawClauseWithTtHint(clause: string): string {
+  const m = clause.match(/^order_rate\s*(==|!=|>=|<=|>|<)\s*(\d+)$/);
+  if (!m) return clause;
+  const [, op, numStr] = m;
+  const rate = Number(numStr);
+  const rankMin = Math.max(1, Math.min(12, Math.ceil((rate * 12) / 100)));
+  const rankMax = Math.max(1, Math.min(12, Math.floor((rate * 12) / 100)));
+  const hint =
+    op === ">=" || op === ">"
+      ? `TT: Rank ${op} ${rankMin}`
+      : op === "<=" || op === "<"
+        ? `TT: Rank ${op} ${rankMax}`
+        : `TT: Rank ${op} ${rankMin}`;
+  return `${clause} (${hint})`;
+}
+
+function splitRawDslLines(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return ["always"];
+  const branches = trimmed.split("@").map((b) => b.trim()).filter(Boolean);
+  const lines: string[] = [];
+  branches.forEach((branch, bIdx) => {
+    if (bIdx > 0) lines.push("@");
+    const clauses = branch.split("&").map((c) => c.trim()).filter(Boolean);
+    clauses.forEach((clause, cIdx) => {
+      const formatted = formatRawClauseWithTtHint(clause);
+      lines.push(cIdx === 0 ? formatted : `&${formatted}`);
+    });
+  });
+  return lines;
+}
+
 function RawConditionView({ pre, cond }: { pre: string | null; cond: string }) {
+  const preLines = pre ? splitRawDslLines(pre) : [];
+  const condLines = splitRawDslLines(cond);
+
   return (
-    <div className="rounded-lg bg-[#16221C] text-[#E2F1E7] p-2.5 text-[11px] font-mono-dsl leading-relaxed break-all flex flex-col gap-1">
-      {pre && (
-        <div>
-          <span className="text-[#86EFAC] font-bold">PRE: </span>
-          {pre}
+    <div className="flex flex-col gap-1.5">
+      {preLines.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-bold text-[var(--text-muted)]">PRECONDITION</span>
+          <div className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5">
+            {preLines.map((line, i) => (
+              <div key={i} className={line === "@" ? "text-[#2563EB] font-bold" : ""}>
+                {line}
+              </div>
+            ))}
+          </div>
         </div>
       )}
-      <div>
-        <span className="text-[#FCD34D] font-bold">COND: </span>
-        {cond || "always"}
+      <div className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-soft)] text-[#1E293B] px-2.5 py-2 text-[11px] font-mono-dsl leading-relaxed flex flex-col gap-0.5">
+        {condLines.map((line, i) => (
+          <div key={i} className={line === "@" ? "text-[#2563EB] font-bold" : ""}>
+            {line}
+          </div>
+        ))}
       </div>
     </div>
   );

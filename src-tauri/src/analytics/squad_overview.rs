@@ -12,19 +12,36 @@ use super::dto::{
     TeamSeries, UmaSquadCardDto, UmaStatusFlag,
 };
 use super::stats::{
-    build_range_capsules, compute_swing_pct, distance_label, normalize_score, percentile_sorted,
-    running_style_label,
+    build_range_capsules, compute_swing_pct, distance_label, format_rate_pct, normalize_fair_score,
+    percentile_sorted, running_style_label,
 };
 
-pub fn latest_support_card_bonus(conn: &Connection) -> AppResult<i64> {
-    let val: Option<i64> = conn
+/// Returns `(latest_opp_bonus_rate, latest_support_card_bonus)` from the most recent match.
+pub fn latest_score_reference(conn: &Connection) -> AppResult<(f64, i64)> {
+    let latest: Option<(i64, i64)> = conn
         .query_row(
-            "SELECT support_card_bonus FROM matches ORDER BY captured_at DESC, id DESC LIMIT 1",
+            "SELECT id, support_card_bonus FROM matches ORDER BY captured_at DESC, id DESC LIMIT 1",
             [],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    Ok(val.unwrap_or(0))
+    let Some((match_id, support_bonus)) = latest else {
+        return Ok((1.83, 0));
+    };
+    let (raw_sum, base_sum): (i64, i64) = conn.query_row(
+        "SELECT COALESCE(SUM(raw_score_total), 0), COALESCE(SUM(base_score_total), 0)
+         FROM uma_race_entries
+         WHERE match_id = ?1 AND is_ace = 0",
+        params![match_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let opp_rate = if base_sum > 0 {
+        ((raw_sum as f64 / base_sum as f64) - 1.0 - (support_bonus as f64) / 10000.0)
+            .clamp(0.0, 5.0)
+    } else {
+        1.83
+    };
+    Ok((opp_rate, support_bonus))
 }
 
 enum WindowCte {
@@ -118,17 +135,20 @@ pub fn query_squad_overview(
     window: SampleWindow,
 ) -> AppResult<SquadOverviewDto> {
     let conn = db.conn()?;
-    let latest_bonus = latest_support_card_bonus(&conn)?;
+    let (opp_rate, latest_bonus) = latest_score_reference(&conn)?;
     let Some(cte) = resolve_window_cte(&conn, window)? else {
         return Ok(empty_squad_overview(window, latest_bonus));
     };
 
-    // Load match-level totals normalized to latest_support_card_bonus
+    // Load fair match-level totals (pure base without Ace bias) normalized to latest reference
     let mut raw_runs: Vec<(i64, i64, u32, bool)> = Vec::new();
     {
         let sql = format!(
             "{}
-             SELECT m.id, m.captured_at, m.base_total_score, m.used_parfait
+             SELECT m.id, m.captured_at,
+                    COALESCE((SELECT SUM(e.base_score_total) FROM uma_race_entries e WHERE e.match_id = m.id), 0)
+                    + COALESCE((SELECT SUM(r.base_team_bonus) FROM match_rounds r WHERE r.match_id = m.id), 0) AS fair_base_total,
+                    m.used_parfait
              FROM matches m
              JOIN selected_matches sm ON sm.id = m.id
              ORDER BY m.captured_at ASC, m.id ASC",
@@ -153,7 +173,7 @@ pub fn query_squad_overview(
             WindowCte::AllTime => stmt.query_map([], map_row)?.collect::<Result<_, _>>()?,
         };
         for (mid, cap_at, base_total, parfait) in rows {
-            let adj = normalize_score(base_total, latest_bonus, 1.0);
+            let adj = normalize_fair_score(base_total, opp_rate, latest_bonus);
             raw_runs.push((mid, cap_at, adj, parfait));
         }
     }
@@ -259,8 +279,7 @@ pub fn query_squad_overview(
         let map_row = |r: &rusqlite::Row<'_>| {
             let base_total: i64 = r.get(8)?;
             let is_ace = r.get::<_, i64>(4)? != 0;
-            let adj_score =
-                normalize_score(base_total, latest_bonus, if is_ace { 1.1 } else { 1.0 });
+            let adj_score = normalize_fair_score(base_total, opp_rate, latest_bonus);
             Ok((
                 EntryRow {
                     distance_type: r.get::<_, u8>(0)?,
@@ -333,7 +352,7 @@ pub fn query_squad_overview(
         for (d, (sum, cnt)) in bonus_acc {
             if let Some(entry) = round_comp_by_dist.get_mut(&d) {
                 let avg_team_bonus = if cnt > 0 {
-                    normalize_score(sum / (cnt as i64), latest_bonus, 1.0)
+                    normalize_fair_score(sum / (cnt as i64), opp_rate, latest_bonus)
                 } else {
                     0
                 };
@@ -387,9 +406,12 @@ pub fn query_squad_overview(
             p10: f64,
             p90: f64,
             swing: f64,
+            unique_procced_cnt: usize,
             unique_rate: f64,
             avg_finish: f64,
+            podium_cnt: usize,
             podium_rate: f64,
+            zero_hp_cnt: usize,
             zero_hp_rate: f64,
         }
 
@@ -413,14 +435,14 @@ pub fn query_squad_overview(
                 let p10 = percentile_sorted(&scores, 0.10);
                 let p90 = percentile_sorted(&scores, 0.90);
                 let swing = compute_swing_pct(p10, p90, mean);
-                let unique_rate =
-                    list.iter().filter(|e| e.unique_procced).count() as f64 / (n as f64);
+                let unique_procced_cnt = list.iter().filter(|e| e.unique_procced).count();
+                let unique_rate = unique_procced_cnt as f64 / (n as f64);
                 let avg_finish =
                     list.iter().map(|e| e.finish_order as f64).sum::<f64>() / (n as f64);
-                let podium_rate =
-                    list.iter().filter(|e| e.finish_order <= 3).count() as f64 / (n as f64);
-                let zero_hp_rate =
-                    list.iter().filter(|e| e.hit_zero_hp).count() as f64 / (n as f64);
+                let podium_cnt = list.iter().filter(|e| e.finish_order <= 3).count();
+                let podium_rate = podium_cnt as f64 / (n as f64);
+                let zero_hp_cnt = list.iter().filter(|e| e.hit_zero_hp).count();
+                let zero_hp_rate = zero_hp_cnt as f64 / (n as f64);
 
                 calcs.push(RawCardCalc {
                     tid,
@@ -433,9 +455,12 @@ pub fn query_squad_overview(
                     p10,
                     p90,
                     swing,
+                    unique_procced_cnt,
                     unique_rate,
                     avg_finish,
+                    podium_cnt,
                     podium_rate,
+                    zero_hp_cnt,
                     zero_hp_rate,
                 });
             }
@@ -479,15 +504,21 @@ pub fn query_squad_overview(
             let primary_tag = if c.races < 10 {
                 format!("{} runs", c.races)
             } else if c.zero_hp_rate >= 0.20 {
-                format!("0 HP {:.0}%", c.zero_hp_rate * 100.0)
+                format!("0 HP {}", format_rate_pct(c.zero_hp_cnt, c.races as usize))
             } else if c.unique_rate < 0.60 {
-                format!("Unique {:.0}%", c.unique_rate * 100.0)
+                format!(
+                    "Unique {}",
+                    format_rate_pct(c.unique_procced_cnt, c.races as usize)
+                )
             } else if c.swing >= 25.0 {
                 format!("Swing ±{:.0}%", c.swing)
             } else if matches!(status_flag, UmaStatusFlag::Carry) {
-                format!("Podium {:.0}%", c.podium_rate * 100.0)
+                format!("Podium {}", format_rate_pct(c.podium_cnt, c.races as usize))
             } else {
-                format!("Unique {:.0}%", c.unique_rate * 100.0)
+                format!(
+                    "Unique {}",
+                    format_rate_pct(c.unique_procced_cnt, c.races as usize)
+                )
             };
 
             let (name, color_main) = catalog.chara_name_and_color(c.chara_id);

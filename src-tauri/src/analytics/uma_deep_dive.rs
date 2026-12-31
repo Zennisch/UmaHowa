@@ -13,10 +13,10 @@ use super::dto::{
     UmaRunBarDto, UmaSnapshotRowDto,
 };
 use super::snapshot_diff::compute_snapshot_diff;
-use super::squad_overview::latest_support_card_bonus;
+use super::squad_overview::latest_score_reference;
 use super::stats::{
-    build_score_histogram, compute_swing_pct, distance_label, normalize_score, percentile_sorted,
-    running_style_label,
+    build_score_histogram, compute_swing_pct, distance_label, normalize_fair_score,
+    percentile_sorted, running_style_label,
 };
 
 pub fn query_uma_deep_dive(
@@ -27,7 +27,7 @@ pub fn query_uma_deep_dive(
     playbook_filter: PlaybookStyleFilter,
 ) -> AppResult<UmaDeepDiveDto> {
     let conn = db.conn()?;
-    let latest_bonus = latest_support_card_bonus(&conn)?;
+    let (opp_rate, latest_bonus) = latest_score_reference(&conn)?;
 
     // 1. Load snapshot metadata
     let (card_id, chara_id, spd, sta, pow, guts, wiz, apt_json, eq_skills_json) = conn
@@ -95,11 +95,7 @@ pub fn query_uma_deep_dive(
                     hit_zero_hp: r.get::<_, i64>(6)? != 0,
                     is_late_start: r.get::<_, i64>(7)? != 0,
                     unique_procced: r.get::<_, i64>(8)? != 0,
-                    adj_score: normalize_score(
-                        base_total,
-                        latest_bonus,
-                        if is_ace { 1.1 } else { 1.0 },
-                    ),
+                    adj_score: normalize_fair_score(base_total, opp_rate, latest_bonus),
                 })
             },
         )?;
@@ -339,10 +335,10 @@ pub fn query_uma_deep_dive(
             let avg_sk = rows.iter().map(|r| r.3).sum::<i64>() / (cnt as i64);
             let avg_po = rows.iter().map(|r| r.4).sum::<i64>() / (cnt as i64);
 
-            let placement = normalize_score(avg_pl, latest_bonus, 1.0);
-            let unique_score = normalize_score(avg_un, latest_bonus, 1.0);
-            let skills = normalize_score(avg_sk, latest_bonus, 1.0);
-            let positioning = normalize_score(avg_po, latest_bonus, 1.0);
+            let placement = normalize_fair_score(avg_pl, opp_rate, latest_bonus);
+            let unique_score = normalize_fair_score(avg_un, opp_rate, latest_bonus);
+            let skills = normalize_fair_score(avg_sk, opp_rate, latest_bonus);
+            let positioning = normalize_fair_score(avg_po, opp_rate, latest_bonus);
             let total = placement + unique_score + skills + positioning;
             let (t_name, _) = catalog.chara_name_and_color(cid);
 
@@ -506,7 +502,7 @@ pub fn query_uma_deep_dive(
             "SELECT s.trained_chara_id, s.card_id, s.speed, s.stamina, s.power, s.guts, s.wiz,
                     s.first_seen_at, s.last_seen_at,
                     COUNT(e.id) AS races,
-                    AVG(e.base_score_total * CASE WHEN e.is_ace = 1 THEN 1.1 ELSE 1.0 END) AS avg_base,
+                    AVG(e.base_score_total) AS avg_base,
                     AVG(e.finish_order) AS avg_fin,
                     AVG(e.unique_procced) AS uniq_rate
              FROM trained_uma_snapshots s
@@ -531,7 +527,11 @@ pub fn query_uma_deep_dive(
                 first_seen_at: r.get(7)?,
                 last_seen_at: r.get(8)?,
                 races_count: r.get(9)?,
-                avg_adjusted_score: normalize_score(avg_base.round() as i64, latest_bonus, 1.0),
+                avg_adjusted_score: normalize_fair_score(
+                    avg_base.round() as i64,
+                    opp_rate,
+                    latest_bonus,
+                ),
                 avg_finish: (avg_fin * 10.0).round() / 10.0,
                 unique_proc_rate: (uniq_rate * 1000.0).round() / 10.0,
                 is_current: tid == trained_chara_id,
@@ -560,6 +560,7 @@ pub fn query_uma_deep_dive(
             trained_chara_id,
             other.trained_chara_id,
             distance_type,
+            opp_rate,
             latest_bonus,
         )
         .ok()

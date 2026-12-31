@@ -48,9 +48,24 @@ pub fn compute_swing_pct(p10: f64, p90: f64, mean: f64) -> f64 {
     }
 }
 
-pub fn normalize_score(base_score: i64, support_card_bonus: i64, ace_mult: f64) -> u32 {
-    let mult = 1.0 + (support_card_bonus as f64) / 10000.0;
-    ((base_score as f64) * mult * ace_mult).round().max(0.0) as u32
+/// Fair in-game-scale normalization:
+/// `base_score * (1.0 + opp_bonus_rate + support_card_bonus / 10000.0)`
+/// Explicitly excludes Ace (+0.10) bonus to avoid biasing comparisons toward the Ace slot.
+pub fn normalize_fair_score(base_score: i64, opp_bonus_rate: f64, support_card_bonus: i64) -> u32 {
+    let mult = 1.0 + opp_bonus_rate.max(0.0) + (support_card_bonus as f64) / 10000.0;
+    ((base_score as f64) * mult).round().max(0.0) as u32
+}
+
+/// Formats a rate as `XX.X%` without ever rounding `< 100%` up to `100%`.
+pub fn format_rate_pct(procced: usize, total: usize) -> String {
+    if total == 0 {
+        return "0.0%".to_string();
+    }
+    if procced >= total {
+        return "100%".to_string();
+    }
+    let pct = ((procced as f64 / total as f64) * 100.0).min(99.9);
+    format!("{pct:.1}%")
 }
 
 /// Aggregates chronological team runs into `max_buckets` (40) P10–Mean–P90 range capsules.
@@ -99,41 +114,52 @@ pub fn build_range_capsules(runs: &[TeamRunPoint], max_buckets: usize) -> Vec<Ra
     out
 }
 
-/// Builds the fixed 14-bin score histogram (`<30k`, `30-35k`, ..., `85-90k`, `>=90k`).
+/// Builds a dynamic 12-bin score histogram covering the actual `[min, max]` range of `entries`
+/// so all 12 bins utilize 100% of the chart width with zero empty dead space.
 pub fn build_score_histogram(entries: &[(u32, bool)]) -> Vec<ScoreHistogramBin> {
-    let mut bins = Vec::with_capacity(14);
-    bins.push(ScoreHistogramBin {
-        label: "<30k".to_string(),
-        min_inclusive: 0,
-        max_exclusive: Some(30_000),
-        procced_count: 0,
-        missed_count: 0,
-    });
-    for start in (30_000..90_000).step_by(5_000) {
-        let end = start + 5_000;
+    const BIN_COUNT: usize = 12;
+    let (lo, bin_w) = if entries.is_empty() {
+        (40_000u32, 5_000u32)
+    } else {
+        let min_s = entries.iter().map(|e| e.0).min().unwrap_or(0);
+        let max_s = entries.iter().map(|e| e.0).max().unwrap_or(0);
+        let raw_span = max_s.saturating_sub(min_s).max(12_000);
+        let raw_step = (raw_span as f64 / BIN_COUNT as f64).ceil() as u32;
+        // Snap bin width to a clean multiple of 1,000 or 2,500
+        let bin_w = if raw_step <= 2_000 {
+            2_000
+        } else if raw_step <= 2_500 {
+            2_500
+        } else {
+            raw_step.div_ceil(1_000) * 1_000
+        };
+        let lo = (min_s / 1_000) * 1_000;
+        (lo, bin_w)
+    };
+
+    let mut bins = Vec::with_capacity(BIN_COUNT);
+    for i in 0..BIN_COUNT {
+        let start = lo + (i as u32) * bin_w;
+        let end = start + bin_w;
+        let label = if start.is_multiple_of(1_000) {
+            format!("{}k", start / 1_000)
+        } else {
+            format!("{:.1}k", start as f64 / 1_000.0)
+        };
         bins.push(ScoreHistogramBin {
-            label: format!("{}k", start / 1000),
+            label,
             min_inclusive: start,
-            max_exclusive: Some(end),
+            max_exclusive: if i + 1 == BIN_COUNT { None } else { Some(end) },
             procced_count: 0,
             missed_count: 0,
         });
     }
-    bins.push(ScoreHistogramBin {
-        label: "90k+".to_string(),
-        min_inclusive: 90_000,
-        max_exclusive: None,
-        procced_count: 0,
-        missed_count: 0,
-    });
 
     for &(score, unique_procced) in entries {
-        let idx = if score < 30_000 {
+        let idx = if score <= lo {
             0
-        } else if score >= 90_000 {
-            13
         } else {
-            1 + ((score - 30_000) / 5_000) as usize
+            (((score - lo) / bin_w) as usize).min(BIN_COUNT - 1)
         };
         if unique_procced {
             bins[idx].procced_count += 1;
@@ -179,18 +205,20 @@ mod tests {
     }
 
     #[test]
-    fn histogram_always_returns_14_bins() {
+    fn histogram_returns_12_dynamic_bins_covering_all_samples() {
         let samples = vec![
-            (25_000, false),
-            (32_000, false),
+            (55_000, false),
+            (62_000, false),
             (72_000, true),
-            (95_000, true),
+            (89_000, true),
         ];
         let hist = build_score_histogram(&samples);
-        assert_eq!(hist.len(), 14);
-        assert_eq!(hist[0].missed_count, 1);
-        assert_eq!(hist[1].missed_count, 1);
-        assert_eq!(hist[9].procced_count, 1);
-        assert_eq!(hist[13].procced_count, 1);
+        assert_eq!(hist.len(), 12);
+        let total: u32 = hist.iter().map(|b| b.procced_count + b.missed_count).sum();
+        assert_eq!(total, 4);
+        assert_eq!(format_rate_pct(461, 464), "99.4%");
+        assert_eq!(format_rate_pct(463, 464), "99.8%");
+        assert_eq!(format_rate_pct(999, 1000), "99.9%");
+        assert_eq!(format_rate_pct(100, 100), "100%");
     }
 }

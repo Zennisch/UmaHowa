@@ -7,25 +7,29 @@ use crate::db::models::EquippedSkill;
 use crate::error::{AppError, AppResult};
 
 use super::dto::{SkillDiffItemDto, SnapshotDiffDto, StatDeltasDto};
-use super::stats::normalize_score;
+use super::stats::normalize_fair_score;
 
 struct SnapshotStats {
-    spd: i32,
-    sta: i32,
-    pow: i32,
-    guts: i32,
-    wiz: i32,
-    skill_count: i32,
+    spd: u16,
+    sta: u16,
+    pow: u16,
+    guts: u16,
+    wiz: u16,
+    skill_count: u32,
+    races: u32,
+    unique_rate: f64,
     avg_score: i32,
     avg_unique: i32,
     style_comp: String,
-    skill_rates: HashMap<u32, f64>,
+    /// `skill_id -> (rate_pct, procced_count, total_races)`
+    skill_rates: HashMap<u32, (f64, u32, u32)>,
 }
 
 fn load_snapshot_stats(
     conn: &Connection,
     trained_chara_id: i64,
     distance_type: u8,
+    opp_rate: f64,
     latest_bonus: i64,
 ) -> AppResult<SnapshotStats> {
     let (spd, sta, pow, guts, wiz, eq_json) = conn
@@ -35,11 +39,11 @@ fn load_snapshot_stats(
             params![trained_chara_id],
             |r| {
                 Ok((
-                    r.get::<_, i32>(0)?,
-                    r.get::<_, i32>(1)?,
-                    r.get::<_, i32>(2)?,
-                    r.get::<_, i32>(3)?,
-                    r.get::<_, i32>(4)?,
+                    r.get::<_, u16>(0)?,
+                    r.get::<_, u16>(1)?,
+                    r.get::<_, u16>(2)?,
+                    r.get::<_, u16>(3)?,
+                    r.get::<_, u16>(4)?,
                     r.get::<_, String>(5)?,
                 ))
             },
@@ -48,13 +52,15 @@ fn load_snapshot_stats(
 
     let equipped: Vec<EquippedSkill> = serde_json::from_str(&eq_json).unwrap_or_default();
 
-    let (avg_base, avg_uniq): (f64, f64) = conn.query_row(
-        "SELECT COALESCE(AVG(base_score_total * CASE WHEN is_ace = 1 THEN 1.1 ELSE 1.0 END), 0),
-                COALESCE(AVG(base_score_unique), 0)
+    let (races, avg_base, avg_uniq, uniq_rate): (u32, f64, f64, f64) = conn.query_row(
+        "SELECT COUNT(*),
+                COALESCE(AVG(base_score_total), 0),
+                COALESCE(AVG(base_score_unique), 0),
+                COALESCE(AVG(unique_procced), 0)
          FROM uma_race_entries
          WHERE trained_chara_id = ?1 AND distance_type = ?2 AND used_parfait = 0",
         params![trained_chara_id, distance_type],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
     )?;
 
     let style_comp: String = conn
@@ -73,17 +79,26 @@ fn load_snapshot_stats(
 
     let mut skill_rates = HashMap::new();
     let mut stmt = conn.prepare(
-        "SELECT skill_id, CAST(SUM(procced) AS REAL) / COUNT(*)
+        "SELECT skill_id, SUM(procced), COUNT(*)
          FROM uma_skill_activations
          WHERE trained_chara_id = ?1 AND distance_type = ?2
          GROUP BY skill_id",
     )?;
     let rows = stmt.query_map(params![trained_chara_id, distance_type], |r| {
-        Ok((r.get::<_, u32>(0)?, r.get::<_, f64>(1)?))
+        Ok((
+            r.get::<_, u32>(0)?,
+            r.get::<_, u32>(1)?,
+            r.get::<_, u32>(2)?,
+        ))
     })?;
     for row in rows {
-        let (sid, rate) = row?;
-        skill_rates.insert(sid, rate * 100.0);
+        let (sid, procs, tot) = row?;
+        let rate = if tot > 0 {
+            (procs as f64 / tot as f64) * 100.0
+        } else {
+            0.0
+        };
+        skill_rates.insert(sid, (rate, procs, tot));
     }
 
     Ok(SnapshotStats {
@@ -92,9 +107,11 @@ fn load_snapshot_stats(
         pow,
         guts,
         wiz,
-        skill_count: equipped.len() as i32,
-        avg_score: normalize_score(avg_base.round() as i64, latest_bonus, 1.0) as i32,
-        avg_unique: normalize_score(avg_uniq.round() as i64, latest_bonus, 1.0) as i32,
+        skill_count: equipped.len() as u32,
+        races,
+        unique_rate: (uniq_rate * 1000.0).round() / 10.0,
+        avg_score: normalize_fair_score(avg_base.round() as i64, opp_rate, latest_bonus) as i32,
+        avg_unique: normalize_fair_score(avg_uniq.round() as i64, opp_rate, latest_bonus) as i32,
         style_comp,
         skill_rates,
     })
@@ -106,13 +123,14 @@ pub fn compute_snapshot_diff(
     base_id: i64,
     target_id: i64,
     distance_type: u8,
+    opp_rate: f64,
     latest_bonus: i64,
 ) -> AppResult<SnapshotDiffDto> {
-    let base = load_snapshot_stats(conn, base_id, distance_type, latest_bonus)?;
-    let target = load_snapshot_stats(conn, target_id, distance_type, latest_bonus)?;
+    let base = load_snapshot_stats(conn, base_id, distance_type, opp_rate, latest_bonus)?;
+    let target = load_snapshot_stats(conn, target_id, distance_type, opp_rate, latest_bonus)?;
 
     let mut dropped_reliable_skills = Vec::new();
-    for (&sid, &rate) in &target.skill_rates {
+    for (&sid, &(rate, procs, tot)) in &target.skill_rates {
         if !base.skill_rates.contains_key(&sid) && rate >= 60.0 {
             let meta = catalog.get_skill(sid);
             dropped_reliable_skills.push(SkillDiffItemDto {
@@ -126,13 +144,16 @@ pub fn compute_snapshot_diff(
                     .map(|s| s.rarity.clone())
                     .unwrap_or_else(|| "normal".to_string()),
                 proc_rate: (rate * 10.0).round() / 10.0,
+                procced_count: procs,
+                total_races: tot,
+                cost: meta.and_then(|s| s.cost),
             });
         }
     }
     dropped_reliable_skills.sort_by(|a, b| b.proc_rate.total_cmp(&a.proc_rate));
 
     let mut added_low_proc_skills = Vec::new();
-    for (&sid, &rate) in &base.skill_rates {
+    for (&sid, &(rate, procs, tot)) in &base.skill_rates {
         if !target.skill_rates.contains_key(&sid) && rate < 15.0 {
             let meta = catalog.get_skill(sid);
             added_low_proc_skills.push(SkillDiffItemDto {
@@ -146,6 +167,9 @@ pub fn compute_snapshot_diff(
                     .map(|s| s.rarity.clone())
                     .unwrap_or_else(|| "normal".to_string()),
                 proc_rate: (rate * 10.0).round() / 10.0,
+                procced_count: procs,
+                total_races: tot,
+                cost: meta.and_then(|s| s.cost),
             });
         }
     }
@@ -154,16 +178,24 @@ pub fn compute_snapshot_diff(
     Ok(SnapshotDiffDto {
         base_id,
         target_id,
+        base_stats: vec![base.spd, base.sta, base.pow, base.guts, base.wiz],
+        target_stats: vec![target.spd, target.sta, target.pow, target.guts, target.wiz],
         stat_deltas: StatDeltasDto {
-            d_spd: base.spd - target.spd,
-            d_sta: base.sta - target.sta,
-            d_pow: base.pow - target.pow,
-            d_guts: base.guts - target.guts,
-            d_wiz: base.wiz - target.wiz,
+            d_spd: base.spd as i32 - target.spd as i32,
+            d_sta: base.sta as i32 - target.sta as i32,
+            d_pow: base.pow as i32 - target.pow as i32,
+            d_guts: base.guts as i32 - target.guts as i32,
+            d_wiz: base.wiz as i32 - target.wiz as i32,
         },
+        base_skill_count: base.skill_count,
+        target_skill_count: target.skill_count,
+        base_unique_rate: base.unique_rate,
+        target_unique_rate: target.unique_rate,
+        base_races: base.races,
+        target_races: target.races,
         d_avg_score: base.avg_score - target.avg_score,
         d_unique_score: base.avg_unique - target.avg_unique,
-        d_skill_count: base.skill_count - target.skill_count,
+        d_skill_count: base.skill_count as i32 - target.skill_count as i32,
         base_style_comp: base.style_comp,
         target_style_comp: target.style_comp,
         dropped_reliable_skills,

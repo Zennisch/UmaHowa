@@ -8,8 +8,8 @@ interface SpreadMeter12Props {
 }
 
 export function SpreadMeter12({ p10, mean, p90, statusFlag }: SpreadMeter12Props) {
-  const minScale = 20_000;
-  const step = 5_500; // 12 segments cover 20k -> 86k
+  const minScale = 35_000;
+  const step = 5_000; // 12 segments cover 35k -> 95k in-game scale
 
   const toIdx = (score: number) =>
     Math.max(0, Math.min(11, Math.floor((score - minScale) / step)));

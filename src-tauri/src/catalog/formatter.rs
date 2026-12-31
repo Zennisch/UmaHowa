@@ -355,9 +355,9 @@ mod tests {
     fn formats_six_canonical_skills_and_unknown_fallback() {
         let store = CatalogStore::from_baseline().expect("load baseline");
 
-        // 1. It's Going to Be Me (110031) & inherited (910031)
+        // 1. Certain Victory (110031) & inherited (910031)
         let cv = format_skill_hover(&store, 110031).expect("110031");
-        assert_eq!(cv.name, "It's Going to Be Me");
+        assert_eq!(cv.name, "Certain Victory");
         assert_eq!(cv.rarity, "unique");
         assert_eq!(cv.activation, "guaranteed");
         assert_eq!(cv.triggers.len(), 1);
@@ -365,16 +365,13 @@ mod tests {
         assert_eq!(cv.triggers[0].effects[0].formatted_value, "+0.45 m/s");
 
         let cv_inh = format_skill_hover(&store, 910031).expect("910031");
-        assert_eq!(cv_inh.name, "It's Going to Be Me");
+        assert_eq!(cv_inh.name, "Certain Victory");
         assert!(cv_inh.inherited);
-        assert_eq!(
-            cv_inh.parent_skill_name.as_deref(),
-            Some("It's Going to Be Me")
-        );
+        assert_eq!(cv_inh.parent_skill_name.as_deref(), Some("Certain Victory"));
 
-        // 2. Beyond the Other Side (100591) with @ OR-branch and order_rate 50..70
+        // 2. Moving Past, and Beyond (100591) with @ OR-branch and order_rate 50..70
         let mp = format_skill_hover(&store, 100591).expect("100591");
-        assert_eq!(mp.name, "Beyond the Other Side");
+        assert_eq!(mp.name, "Moving Past, and Beyond");
         assert_eq!(mp.triggers[0].condition_natural.len(), 2);
         assert!(
             mp.triggers[0].condition_natural[0]
@@ -382,15 +379,15 @@ mod tests {
                 .any(|c| c == "Pos 6th–8th (of 12)")
         );
 
-        // 3. Christmas Eve Miracle Run! (110061) with 3 effects
+        // 3. Festive Miracle (110061) with 3 effects
         let fm = format_skill_hover(&store, 110061).expect("110061");
         assert_eq!(fm.triggers[0].effects.len(), 3);
         assert_eq!(fm.triggers[0].effects[2].formatted_value, "+3.5%");
 
-        // 4. Blasting Off! (100401111) evolved from Gear Change (201051)
+        // 4. Let's Floor It, Baby! (100401111) evolved from Changing Gears (201051)
         let evo = format_skill_hover(&store, 100401111).expect("100401111");
         assert_eq!(evo.rarity, "evolved");
-        assert_eq!(evo.evolved_from_name.as_deref(), Some("Gear Change"));
+        assert_eq!(evo.evolved_from_name.as_deref(), Some("Changing Gears"));
 
         // 5. Keen Insight (200691) debuff
         let ke = format_skill_hover(&store, 200691).expect("200691");
