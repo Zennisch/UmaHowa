@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "feature/**"
+      - "bugfix/**"
+  pull_request:
+    branches:
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build, Test & Audit (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript typecheck & Vite build
+        run: |
+          pnpm exec tsc --noEmit
+          pnpm build
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Check Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Rust tests
+        working-directory: src-tauri
+        run: cargo test --all-targets
+
+      - name: Zero-Copyright-Asset Audit
+        shell: pwsh
+        run: |
+          $forbiddenDirs = @('src', 'public', 'src-tauri/assets')
+          $extensions = @('*.png', '*.jpg', '*.jpeg', '*.webp')
+          $found = @()
+          foreach ($dir in $forbiddenDirs) {
+            if (Test-Path $dir) {
+              $found += Get-ChildItem -Path $dir -Recurse -Include $extensions -File
+            }
+          }
+          if ($found.Count -gt 0) {
+            $paths = ($found | ForEach-Object { $_.FullName }) -join "`n"
+            Write-Error "Forbidden image assets found outside src-tauri/icons:`n$paths"
+            exit 1
+          }
+          Write-Host "Zero-Copyright-Asset Audit passed."

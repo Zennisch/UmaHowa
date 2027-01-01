@@ -1,0 +1,127 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Windows Installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Version Sync Guard (Tag vs Manifests)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tagVer = "${{ github.ref_name }}".TrimStart('v', 'V')
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tauriVer = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargoRaw = Get-Content src-tauri/Cargo.toml -Raw
+          if ($cargoRaw -match '(?m)^version\s*=\s*"([^"]+)"') {
+            $cargoVer = $Matches[1]
+          } else {
+            Write-Error "Could not parse version from src-tauri/Cargo.toml"
+            exit 1
+          }
+          if ($pkgVer -ne $tagVer -or $tauriVer -ne $tagVer -or $cargoVer -ne $tagVer) {
+            Write-Error "Version mismatch! Tag=$tagVer, package.json=$pkgVer, tauri.conf.json=$tauriVer, Cargo.toml=$cargoVer"
+            exit 1
+          }
+          Write-Host "Version Sync Guard passed: v$tagVer"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Check Rust formatting, Clippy & Tests
+        working-directory: src-tauri
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --all-targets
+
+      - name: Zero-Copyright-Asset Audit
+        shell: pwsh
+        run: |
+          $forbiddenDirs = @('src', 'public', 'src-tauri/assets')
+          $extensions = @('*.png', '*.jpg', '*.jpeg', '*.webp')
+          $found = @()
+          foreach ($dir in $forbiddenDirs) {
+            if (Test-Path $dir) {
+              $found += Get-ChildItem -Path $dir -Recurse -Include $extensions -File
+            }
+          }
+          if ($found.Count -gt 0) {
+            $paths = ($found | ForEach-Object { $_.FullName }) -join "`n"
+            Write-Error "Forbidden image assets found outside src-tauri/icons:`n$paths"
+            exit 1
+          }
+          Write-Host "Zero-Copyright-Asset Audit passed."
+
+      - name: Build NSIS Installer
+        run: pnpm tauri build --bundles nsis
+
+      - name: Stage Release Artifacts & SHA256SUMS
+        shell: pwsh
+        run: |
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $installers = Get-ChildItem -Path $nsisDir -Filter "*-setup.exe" -File
+          if ($installers.Count -eq 0) {
+            Write-Error "No NSIS setup executable found in $nsisDir"
+            exit 1
+          }
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          $hashes = @()
+          foreach ($exe in $installers) {
+            $dest = Join-Path "release-artifacts" $exe.Name
+            Copy-Item $exe.FullName $dest -Force
+            $h = (Get-FileHash -Algorithm SHA256 $dest).Hash.ToLowerInvariant()
+            $hashes += "$h  $($exe.Name)"
+          }
+          $hashes | Set-Content -Path "release-artifacts/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "release-artifacts/SHA256SUMS.txt"
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: umahowa-windows-nsis
+          path: release-artifacts/*
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-artifacts/*-setup.exe
+            release-artifacts/SHA256SUMS.txt
