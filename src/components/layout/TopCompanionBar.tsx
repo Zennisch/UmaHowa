@@ -75,9 +75,7 @@ export function TopCompanionBar({
       {/* Left: Brand & Module Pills */}
       <div className="flex items-center gap-2.5">
         <div className="flex items-center gap-2 pr-2">
-          <div className="w-7 h-7 rounded-lg bg-[#EBF7EE] border border-[#BBF7D0] flex items-center justify-center">
-            <span className="font-num font-black text-[#16A34A] text-sm">U</span>
-          </div>
+          <img src="/icon-main.svg" alt="UmaHowa" className="w-7 h-7 shrink-0" />
           <span className="font-num font-extrabold text-[17px] tracking-tight text-[var(--text-primary)]">
             UmaHowa
           </span>

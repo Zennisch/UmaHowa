@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, WebviewWindowBuilder, Wry};
@@ -150,7 +151,9 @@ pub fn setup_system_tray(app: &App, initial_howa_label: &str) -> tauri::Result<(
             }
         });
 
-    if let Some(icon) = app.default_window_icon() {
+    if let Ok(tray_img) = Image::from_bytes(include_bytes!("../icons/tray-idle.png")) {
+        builder = builder.icon(tray_img);
+    } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
 
