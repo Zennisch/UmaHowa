@@ -32,6 +32,12 @@ pub enum AppError {
 
     #[error("Mutex lock poisoned: {0}")]
     Lock(String),
+
+    #[error("Validation error: {0}")]
+    Validation(String),
+
+    #[error("Howa manager error: {0}")]
+    Howa(String),
 }
 
 impl From<AppError> for String {

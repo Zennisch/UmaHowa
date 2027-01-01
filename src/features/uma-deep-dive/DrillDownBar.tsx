@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
 import type { TeammateScoreBreakdownDto } from "../../bindings";
 import { distanceBadgeColor, formatCompactPts } from "../../lib/format";
 
@@ -10,6 +10,7 @@ interface DrillDownBarProps {
   racesCount: number;
   onBack: () => void;
   onSelectTeammate: (trainedCharaId: number) => void;
+  onOpenSettings: () => void;
 }
 
 export function DrillDownBar({
@@ -20,6 +21,7 @@ export function DrillDownBar({
   racesCount,
   onBack,
   onSelectTeammate,
+  onOpenSettings,
 }: DrillDownBarProps) {
   return (
     <header className="h-[52px] bg-white border border-[var(--border-soft)] rounded-2xl px-4 flex items-center justify-between shadow-2xs shrink-0">
@@ -66,8 +68,18 @@ export function DrillDownBar({
         </div>
       </div>
 
-      <div className="h-8 px-3 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-soft)] inline-flex items-center text-xs font-bold text-[var(--text-secondary)] font-num">
-        Viewing: Snapshot #{selectedTrainedCharaId.toLocaleString("en-US")} ({racesCount} races)
+      <div className="flex items-center gap-2">
+        <div className="h-8 px-3 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-soft)] inline-flex items-center text-xs font-bold text-[var(--text-secondary)] font-num">
+          Viewing: Snapshot #{selectedTrainedCharaId.toLocaleString("en-US")} ({racesCount} races)
+        </div>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Open Settings & Howa Manager"
+          className="h-8 w-8 rounded-full bg-[var(--bg-subtle)] hover:bg-[#E7EFEA] border border-[var(--border-soft)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+        >
+          <Settings className="w-3.5 h-3.5" />
+        </button>
       </div>
     </header>
   );

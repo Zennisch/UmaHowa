@@ -69,6 +69,70 @@ async getAppDataStatus() : Promise<Result<AppDataStatusDto, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+async getAppSettings() : Promise<Result<AppSettingsDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_app_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async updateAppSettings(input: UpdateAppSettingsInput) : Promise<Result<AppSettingsDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_app_settings", { input }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getHowaStatus() : Promise<Result<HowaStatusDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_howa_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async checkHowaUpdates() : Promise<Result<HowaReleaseInfoDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("check_howa_updates") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async installOrUpdateHowa(input: InstallHowaInput) : Promise<Result<HowaStatusDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("install_or_update_howa", { input }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeHowa() : Promise<Result<HowaStatusDto, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_howa") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async openCapturesFolder() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_captures_folder") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async openHowaLogsFolder() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_howa_logs_folder") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -83,6 +147,10 @@ async getAppDataStatus() : Promise<Result<AppDataStatusDto, string>> {
 /** user-defined types **/
 
 export type AppDataStatusDto = { total_matches: number; total_snapshots: number; captures_dir: string; db_path: string; catalog_generated_at: string; skills_count: number }
+/**
+ * Persisted application settings returned to the frontend.
+ */
+export type AppSettingsDto = { skill_condition_mode: string; close_behavior: string; game_dir_override: string; howa_consent_accepted: boolean; howa_consent_accepted_at: string; catalog_last_synced_at: string; matches_count: number }
 export type ArchetypePlaybookRowDto = { skill_id: number; icon_id: number; name: string; rarity: string; proc_rate: number; procced_count: number; total_races: number; distinct_umas_count: number; currently_equipped: boolean }
 export type CatalogSyncStatusDto = { updated: boolean; catalog_generated_at: string; catalog_sha256: string; skills_count: number; cards_count: number }
 export type ConsistencySummaryDto = { p10_score: number; mean_score: number; p90_score: number; swing_pct: number; avg_finish: number; podium_rate: number; unique_procced_avg: number; unique_missed_avg: number; unique_procced_count: number; unique_missed_count: number }
@@ -90,8 +158,12 @@ export type DataObservationDto = { badge: string; severity: string; text: string
 export type DistanceColumnDto = { distance_type: number; distance_label: string; avg_round_score: number; style_comp_tag: string; issue_count: number; umas: UmaSquadCardDto[] }
 export type FormattedEffectDto = { effect_type: number; label: string; formatted_value: string; kind: string; target_label: string | null; value_scale_label: string | null; is_debuff: boolean }
 export type FormattedTriggerDto = { index: number; duration_sec: number | null; precondition_raw: string | null; precondition_natural: string[][]; condition_raw: string; condition_natural: string[][]; effects: FormattedEffectDto[] }
+export type HowaReleaseInfoDto = { tag_name: string; version: string; published_at: string; html_url: string; dll_url: string; sha256sums_url: string; update_available: boolean }
+export type HowaStatusDto = { install_state: InstallStateKind; game_dir: string | null; game_dir_source: string; installed_version: string | null; third_party_product: string | null; hachimi_detected: boolean; game_running: boolean; runtime_state: string | null; runtime_degraded_reason: string | null; runtime_captures_count: number | null; runtime_last_capture_at: string | null; sac_status: string; sac_message: string; captures_dir: string; logs_dir: string | null; consent_accepted: boolean }
 export type IconKind = "chara" | "skill"
 export type IngestBatchEvent = { ingested_count: number; duplicate_count: number; latest_match_id: number | null }
+export type InstallHowaInput = { accept_consent: boolean; force_reinstall: boolean }
+export type InstallStateKind = "installed" | "not_installed" | "third_party_blocked" | "game_not_found"
 export type PlaybookStyleFilter = "all" | "solo_only" | "multi_style_only"
 export type RangeCapsuleBucket = { index: number; run_count: number; start_at: number; end_at: number; p10: number; mean: number; p90: number; parfait_count: number }
 export type RunTier = "high_roll" | "normal" | "bust"
@@ -114,6 +186,10 @@ export type UmaRunBarDto = { match_id: number; captured_at: number; adj_score: n
 export type UmaSnapshotRowDto = { trained_chara_id: number; card_id: number; speed: number; stamina: number; power: number; guts: number; wiz: number; races_count: number; avg_adjusted_score: number; avg_finish: number; unique_proc_rate: number; first_seen_at: number; last_seen_at: number; is_current: boolean }
 export type UmaSquadCardDto = { trained_chara_id: number; card_id: number; chara_id: number; name: string; color_main: string; running_style: number; running_style_label: string; is_ace: boolean; races_count: number; avg_adjusted_score: number; p10_score: number; p90_score: number; swing_pct: number; unique_proc_rate: number; avg_finish: number; podium_rate: number; status_flag: UmaStatusFlag; primary_tag: string }
 export type UmaStatusFlag = "carry" | "solid" | "volatile" | "underperforming" | "low_sample"
+/**
+ * Partial update payload for `update_app_settings`.
+ */
+export type UpdateAppSettingsInput = { skill_condition_mode: string | null; close_behavior: string | null; game_dir_override: string | null }
 
 /** tauri-specta globals **/
 

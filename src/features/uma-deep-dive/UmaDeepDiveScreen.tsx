@@ -11,6 +11,7 @@ interface UmaDeepDiveScreenProps {
   distanceType: number;
   onSelectUma: (trainedCharaId: number) => void;
   onBack: () => void;
+  onOpenSettings: () => void;
 }
 
 export function UmaDeepDiveScreen({
@@ -18,6 +19,7 @@ export function UmaDeepDiveScreen({
   distanceType,
   onSelectUma,
   onBack,
+  onOpenSettings,
 }: UmaDeepDiveScreenProps) {
   const [playbookFilter, setPlaybookFilter] = useState<PlaybookStyleFilter>("all");
   const { data, isLoading, error } = useUmaDeepDive(
@@ -53,6 +55,7 @@ export function UmaDeepDiveScreen({
             racesCount={data.profile.races_count}
             onBack={onBack}
             onSelectTeammate={onSelectUma}
+            onOpenSettings={onOpenSettings}
           />
 
           <div className="flex-1 min-h-0 grid grid-cols-[minmax(380px,484fr)_minmax(420px,536fr)_minmax(380px,508fr)] gap-3.5">

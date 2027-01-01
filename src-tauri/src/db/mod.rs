@@ -1,4 +1,5 @@
 pub mod models;
+pub mod settings;
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
@@ -9,9 +10,10 @@ use rusqlite_migration::{M, Migrations};
 use crate::error::{AppError, AppResult};
 
 const MIGRATION_001: &str = include_str!("../../migrations/001_initial_schema.sql");
+const MIGRATION_002: &str = include_str!("../../migrations/002_app_settings.sql");
 
 fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(MIGRATION_001)])
+    Migrations::new(vec![M::up(MIGRATION_001), M::up(MIGRATION_002)])
 }
 
 /// Thread-safe SQLite database handle with WAL mode and schema migrations.
@@ -73,7 +75,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("query tables");
-        assert_eq!(count, 8);
+        assert_eq!(count, 9);
 
         let fk: i64 = conn
             .pragma_query_value(None, "foreign_keys", |row| row.get(0))

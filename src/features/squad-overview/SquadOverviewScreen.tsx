@@ -9,9 +9,13 @@ import { TeamFormBanner } from "./TeamFormBanner";
 
 interface SquadOverviewScreenProps {
   onOpenUma: (trainedCharaId: number, distanceType: number) => void;
+  onOpenSettings: () => void;
 }
 
-export function SquadOverviewScreen({ onOpenUma }: SquadOverviewScreenProps) {
+export function SquadOverviewScreen({
+  onOpenUma,
+  onOpenSettings,
+}: SquadOverviewScreenProps) {
   const [window, setWindow] = useState<SampleWindow>({ kind: "current_lineup" });
   const [focusIssues, setFocusIssues] = useState(false);
 
@@ -36,6 +40,7 @@ export function SquadOverviewScreen({ onOpenUma }: SquadOverviewScreenProps) {
         }
         onRescan={() => rescan.mutate()}
         isRescanning={rescan.isPending}
+        onOpenSettings={onOpenSettings}
       />
 
       {isLoading ? (

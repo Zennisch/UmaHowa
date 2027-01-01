@@ -3,21 +3,26 @@ pub mod catalog;
 pub mod commands;
 pub mod db;
 pub mod error;
+pub mod howa_manager;
 pub mod ingest;
 pub mod paths;
+pub mod tray;
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use tauri::{Emitter, Manager};
+use tauri::{Emitter, Manager, RunEvent};
 
 use crate::catalog::CatalogStore;
 use crate::catalog::sync::{DEFAULT_HUB_BASE_URL, sync_catalog_from_hub};
 use crate::commands::{AppState, build_specta_builder};
 use crate::db::Database;
+use crate::db::settings::{KEY_CATALOG_LAST_SYNCED_AT, load_app_settings, set_setting};
+use crate::howa_manager::{format_tray_howa_label, inspect_howa_status};
 use crate::ingest::scan_captures_dir;
 use crate::ingest::watcher::start_capture_watcher;
 use crate::paths::AppPaths;
+use crate::tray::{TrayState, setup_system_tray, show_or_recreate_main_window};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -60,17 +65,32 @@ pub fn run() {
         );
     }
 
-    let mut builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_or_recreate_main_window(app);
+        }))
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init());
 
     #[cfg(debug_assertions)]
     {
         builder = builder.plugin(tauri_plugin_mcp_bridge::init());
     }
 
-    builder
+    let db_setup = Arc::clone(&db);
+    let paths_setup = paths.clone();
+    let db_exit = Arc::clone(&db);
+
+    let app = builder
         .manage(state)
+        .manage(TrayState::new())
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
+            let initial_howa_label = inspect_howa_status(&db_setup, &paths_setup)
+                .map(|s| format_tray_howa_label(&s))
+                .unwrap_or_else(|_| "Howa: Checking...".to_string());
+            setup_system_tray(app, &initial_howa_label)?;
+
             // 1. Startup catch-up ingest on blocking thread pool (avoids starving Tokio workers)
             let handle = app.handle().clone();
             let db_bg = Arc::clone(&db);
@@ -89,8 +109,9 @@ pub fn run() {
             let paths_sync = paths.clone();
             let catalog_sync = Arc::clone(&catalog);
             let http_sync = http.clone();
+            let db_sync = Arc::clone(&db);
             tauri::async_runtime::spawn(async move {
-                if let Err(err) = sync_catalog_from_hub(
+                match sync_catalog_from_hub(
                     &http_sync,
                     DEFAULT_HUB_BASE_URL,
                     &paths_sync,
@@ -98,7 +119,14 @@ pub fn run() {
                 )
                 .await
                 {
-                    log::warn!("Background catalog sync skipped: {err}");
+                    Ok(_) => {
+                        let _ = set_setting(
+                            &db_sync,
+                            KEY_CATALOG_LAST_SYNCED_AT,
+                            &chrono::Utc::now().to_rfc3339(),
+                        );
+                    }
+                    Err(err) => log::warn!("Background catalog sync skipped: {err}"),
                 }
             });
 
@@ -112,6 +140,23 @@ pub fn run() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(move |app_handle, event| {
+        if let RunEvent::ExitRequested { api, .. } = event {
+            let is_quitting = app_handle
+                .try_state::<TrayState>()
+                .is_some_and(|t| t.is_quitting());
+            if !is_quitting {
+                let close_to_tray = load_app_settings(&db_exit)
+                    .map(|s| s.close_behavior == "tray")
+                    .unwrap_or(true);
+                if close_to_tray {
+                    // WebView2 window was closed; keep Rust backend + capture watcher alive in System Tray.
+                    api.prevent_exit();
+                }
+            }
+        }
+    });
 }

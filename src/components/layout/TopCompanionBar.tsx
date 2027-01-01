@@ -1,5 +1,6 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Settings } from "lucide-react";
 import type { SampleWindow } from "../../bindings";
+import { useHowaStatus } from "../../features/settings/useSettingsQueries";
 
 interface TopCompanionBarProps {
   window: SampleWindow;
@@ -11,6 +12,7 @@ interface TopCompanionBarProps {
   currentLineupCount: number;
   onRescan: () => void;
   isRescanning: boolean;
+  onOpenSettings: () => void;
 }
 
 export function TopCompanionBar({
@@ -23,7 +25,45 @@ export function TopCompanionBar({
   currentLineupCount,
   onRescan,
   isRescanning,
+  onOpenSettings,
 }: TopCompanionBarProps) {
+  const { data: howaStatus } = useHowaStatus();
+
+  const howaPill = (() => {
+    if (!howaStatus) {
+      return {
+        label: "Howa · Checking",
+        dot: "#94A3B8",
+        cls: "bg-[var(--bg-subtle)] border-[var(--border-soft)] text-[var(--text-secondary)]",
+      };
+    }
+    if (howaStatus.install_state === "installed") {
+      if (howaStatus.runtime_state === "degraded") {
+        return {
+          label: `Howa v${howaStatus.installed_version ?? "0.1.0"} · Degraded`,
+          dot: "#D97706",
+          cls: "bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]",
+        };
+      }
+      return {
+        label: `Howa v${howaStatus.installed_version ?? "0.1.0"}`,
+        dot: "#158045",
+        cls: "bg-[#EBF7EE] border-[#BBF7D0] text-[#115E36]",
+      };
+    }
+    if (howaStatus.install_state === "third_party_blocked") {
+      return {
+        label: "Howa · Blocked",
+        dot: "#BE123C",
+        cls: "bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C]",
+      };
+    }
+    return {
+      label: "Setup Howa",
+      dot: "#94A3B8",
+      cls: "bg-white border-[var(--border-soft)] text-[var(--text-secondary)]",
+    };
+  })();
   const isSelected = (kind: SampleWindow["kind"], count?: number) => {
     if (window.kind !== kind) return false;
     if (kind === "last_n") return window.kind === "last_n" && window.count === count;
@@ -142,13 +182,19 @@ export function TopCompanionBar({
           <RefreshCw className={`w-3.5 h-3.5 ${isRescanning ? "animate-spin" : ""}`} />
         </button>
 
-        <div
-          title="Howa DLL Manager will be enabled in Phase 3"
-          className="h-8 px-3 rounded-full bg-[#EBF7EE] border border-[#BBF7D0] text-[#15803D] text-xs font-bold inline-flex items-center gap-1.5"
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Open Settings & Howa Manager"
+          className={`h-8 px-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-97 transition-all ${howaPill.cls}`}
         >
-          <span className="w-2 h-2 rounded-full bg-[#22A85A]" />
-          Local DB Ready
-        </div>
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: howaPill.dot }}
+          />
+          <span>{howaPill.label}</span>
+          <Settings className="w-3.5 h-3.5 opacity-75 ml-0.5" />
+        </button>
       </div>
     </header>
   );
