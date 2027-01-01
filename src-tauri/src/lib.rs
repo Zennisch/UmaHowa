@@ -39,7 +39,7 @@ pub fn run() {
         Arc::new(CatalogStore::load_or_baseline(&paths).expect("Failed to load catalog store"));
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
-        .user_agent("UmaHowa/0.1.0")
+        .user_agent(concat!("UmaHowa/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("Failed to build HTTP client");
 

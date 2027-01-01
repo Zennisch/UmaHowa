@@ -1,6 +1,6 @@
 [package]
 name = "uma-howa"
-version = "0.1.0"
+version = "0.2.0"
 description = "UmaHowa v2 - Team Trials Companion & Analytics"
 authors = ["Zennisch"]
 edition = "2024"
