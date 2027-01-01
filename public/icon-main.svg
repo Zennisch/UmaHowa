@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Nền cỏ trường đua (Sunlit Turf Green) -->
+    <linearGradient id="c3g-turf" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#64BC57"/>
+      <stop offset="100%" stop-color="#3F9142"/>
+    </linearGradient>
+
+    <!-- Màu tóc nâu hạt dẻ gốc của Mejiro Bright -->
+    <linearGradient id="c3g-hair" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B06B58"/>
+      <stop offset="100%" stop-color="#804337"/>
+    </linearGradient>
+
+    <!-- Màu tai trong hồng đào gốc -->
+    <linearGradient id="c3g-ear-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7C1BA"/>
+      <stop offset="100%" stop-color="#E59891"/>
+    </linearGradient>
+
+    <!-- Vàng Champagne Gold -->
+    <linearGradient id="c3g-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAE6A2"/>
+      <stop offset="100%" stop-color="#D9A343"/>
+    </linearGradient>
+
+    <!-- Đổ bóng nhẹ lên mặt cỏ -->
+    <filter id="c3g-shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#19421D" flood-opacity="0.32"/>
+    </filter>
+
+    <clipPath id="c3g-clip">
+      <rect x="24" y="24" width="464" height="464" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. Khung Squircle nền cỏ sọc dọc (8 làn cắt cỏ đều nhau) -->
+  <g clip-path="url(#c3g-clip)">
+    <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#c3g-turf)"/>
+    <!-- Vạch cỏ sáng -->
+    <g fill="#92E67C" opacity="0.22">
+      <rect x="24" y="24" width="58" height="464"/>
+      <rect x="140" y="24" width="58" height="464"/>
+      <rect x="256" y="24" width="58" height="464"/>
+      <rect x="372" y="24" width="58" height="464"/>
+    </g>
+    <!-- Vạch cỏ đậm -->
+    <g fill="#25632A" opacity="0.14">
+      <rect x="82" y="24" width="58" height="464"/>
+      <rect x="198" y="24" width="58" height="464"/>
+      <rect x="314" y="24" width="58" height="464"/>
+      <rect x="430" y="24" width="58" height="464"/>
+    </g>
+  </g>
+  <!-- Viền trong trắng dịu -->
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="#F8FBF5" stroke-opacity="0.45" stroke-width="5"/>
+
+  <!-- 2. Chữ H màu tóc Bright + Ahoge vuốt nhọn + Nơ ribbon truyền thống -->
+  <g filter="url(#c3g-shadow)">
+    <!-- Lớp viền trắng kem nền phía sau chữ H -->
+    <g fill="#F7FBF5" stroke="#F7FBF5" stroke-width="14" stroke-linejoin="round">
+      <rect x="188" y="282" width="136" height="16" rx="8"/>
+      <path d="M 144,380 L 144,196 C 144,152 146,116 158,92 C 182,114 204,152 204,196 L 204,380 C 204,398 190,410 174,410 C 158,410 144,398 144,380 Z"/>
+      <path d="M 308,380 L 308,196 C 308,152 330,114 354,92 C 366,116 368,152 368,196 L 368,380 C 368,398 354,410 338,410 C 322,410 308,398 308,380 Z"/>
+      <rect x="216" y="268" width="80" height="44" rx="22"/>
+    </g>
+
+    <!-- Viền trắng kem nền phía sau sợi Ahoge (đã cắt ngắn ngọn trái) -->
+    <path d="M 236,154 C 228,128 240,102 262,102 C 286,102 294,132 286,168 C 280,194 270,210 258,222 C 267,196 271,172 270,150 C 269,128 256,122 246,128 C 239,134 236,143 236,154 Z" fill="#F7FBF5" stroke="#F7FBF5" stroke-width="12" stroke-linejoin="round"/>
+
+    <!-- Sợi tóc Ahoge cong rủ tự nhiên -->
+    <path d="M 236,154 C 228,128 240,102 262,102 C 286,102 294,132 286,168 C 280,194 270,210 258,222 C 267,196 271,172 270,150 C 269,128 256,122 246,128 C 239,134 236,143 236,154 Z" fill="url(#c3g-hair)" stroke="#5E2F27" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Vệt sáng nhẹ trên đỉnh ahoge -->
+    <path d="M 245,119 C 256,108 273,111 278,130" fill="none" stroke="#D49582" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+
+    <!-- Thanh ngang Telemetry màu Mejiro Teal -->
+    <rect x="188" y="282" width="136" height="16" rx="8" fill="#3DB8BA"/>
+
+    <!-- Trụ trái chữ H (màu tóc gốc + tai trong hồng đào) -->
+    <path d="M 144,380 L 144,196 C 144,152 146,116 158,92 C 182,114 204,152 204,196 L 204,380 C 204,398 190,410 174,410 C 158,410 144,398 144,380 Z" fill="url(#c3g-hair)" stroke="#5E2F27" stroke-width="3"/>
+    <path d="M 156,192 C 156,158 158,132 164,115 C 179,132 191,158 192,192 Z" fill="url(#c3g-ear-inner)"/>
+    <path d="M 158,244 L 158,364" stroke="#D49582" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Trụ phải chữ H (màu tóc gốc + tai trong hồng đào) -->
+    <path d="M 308,380 L 308,196 C 308,152 330,114 354,92 C 366,116 368,152 368,196 L 368,380 C 368,398 354,410 338,410 C 322,410 308,398 308,380 Z" fill="url(#c3g-hair)" stroke="#5E2F27" stroke-width="3"/>
+    <path d="M 320,192 C 321,158 333,132 348,115 C 354,132 356,158 356,192 Z" fill="url(#c3g-ear-inner)"/>
+    <path d="M 322,236 L 322,364" stroke="#D49582" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Viên Capsule P10-P90 màu Gold ở trung tâm -->
+    <rect x="216" y="268" width="80" height="44" rx="22" fill="url(#c3g-gold)" stroke="#5E2F27" stroke-width="3"/>
+    <circle cx="256" cy="290" r="9" fill="#5E2F27"/>
+
+    <!-- Chiếc nơ ribbon truyền thống đặt thấp ngay chân tai -->
+    <g transform="translate(146, 218) rotate(-20)">
+      <!-- Viền sáng nền nhẹ giúp nơ tách rõ trên cả cỏ lẫn chữ H -->
+      <g fill="#F7FBF5" stroke="#F7FBF5" stroke-width="6" stroke-linejoin="round">
+        <path d="M -4,4 L -40,40 L -25,38 L -21,50 L 2,12 Z"/>
+        <path d="M 4,4 L 38,38 L 23,36 L 19,48 L -2,12 Z"/>
+        <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z"/>
+        <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z"/>
+      </g>
+
+      <!-- Đuôi ruy-băng cắt chữ V (swallowtail) màu xanh Navy đậm -->
+      <path d="M -4,4 L -40,40 L -25,38 L -21,50 L 2,12 Z" fill="#1C2C4E" stroke="#14203A" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M 4,4 L 38,38 L 23,36 L 19,48 L -2,12 Z" fill="#1C2C4E" stroke="#14203A" stroke-width="2" stroke-linejoin="round"/>
+
+      <!-- Cánh nơ trái dạng hình thang gập nếp (Teal + Sọc trắng) -->
+      <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z" fill="#3DB8BA"/>
+      <path d="M -24,-13 L -36,-18.4 L -36,15.7 L -24,11.8 Z" fill="#F8FAFC"/>
+      <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z" fill="none" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="-10" y1="0" x2="-22" y2="-2" stroke="#227E82" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Cánh nơ phải dạng hình thang gập nếp (Teal + Sọc trắng) -->
+      <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z" fill="#3DB8BA"/>
+      <path d="M 24,-13 L 36,-18.4 L 36,15.7 L 24,11.8 Z" fill="#F8FAFC"/>
+      <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z" fill="none" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="10" y1="0" x2="22" y2="-2" stroke="#227E82" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Nút thắt ribbon truyền thống & khóa thoi vàng -->
+      <path d="M -8,-9 C -3,-11 3,-11 8,-9 C 10,-3 10,4 8,10 C 3,12 -3,12 -8,10 C -10,4 -10,-3 -8,-9 Z" fill="#F8FAFC" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 0,-4.5 L 4.5,0.5 L 0,5.5 L -4.5,0.5 Z" fill="url(#c3g-gold)"/>
+    </g>
+  </g>
+</svg>
