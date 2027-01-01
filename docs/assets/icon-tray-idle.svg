@@ -1,76 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 4 58 58" width="64" height="64">
   <defs>
     <!-- Màu tóc nâu hạt dẻ gốc -->
     <linearGradient id="ti-hair" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#B06B58"/>
-      <stop offset="100%" stop-color="#804337"/>
+      <stop offset="0%" stop-color="#B8715D"/>
+      <stop offset="100%" stop-color="#854539"/>
     </linearGradient>
 
     <!-- Tai trong hồng đào -->
     <linearGradient id="ti-ear" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#F7C1BA"/>
+      <stop offset="0%" stop-color="#F9C5BE"/>
       <stop offset="100%" stop-color="#E59891"/>
     </linearGradient>
 
     <!-- Vàng Champagne Gold -->
     <linearGradient id="ti-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FAE6A2"/>
-      <stop offset="100%" stop-color="#D9A343"/>
+      <stop offset="0%" stop-color="#FCE9A8"/>
+      <stop offset="100%" stop-color="#DCA542"/>
     </linearGradient>
   </defs>
 
-  <!-- 1. Lớp viền trắng kem phía sau (bảo đảm nổi trên cả Dark & Light Taskbar) -->
-  <g fill="#F7FBF5" stroke="#F7FBF5" stroke-linejoin="round">
-    <g stroke-width="4.5">
-      <rect x="20" y="38.5" width="24" height="5" rx="2.5"/>
-      <path d="M 11.5,54 L 11.5,24 C 11.5,16.5 12,10 14.5,5.5 C 19,10 23.5,16.5 23.5,24 L 23.5,54 C 23.5,57.5 20.8,60 17.5,60 C 14.2,60 11.5,57.5 11.5,54 Z"/>
-      <path d="M 40.5,54 L 40.5,24 C 40.5,16.5 45,10 49.5,5.5 C 52,10 52.5,16.5 52.5,24 L 52.5,54 C 52.5,57.5 49.8,60 46.5,60 C 43.2,60 40.5,57.5 40.5,54 Z"/>
-      <rect x="25" y="35" width="14" height="12" rx="6"/>
-    </g>
-    <!-- Viền trắng cho Ahoge -->
-    <path d="M 28,17.5 C 26.5,12 29,8 33.2,8 C 37.5,8 39,13 37.5,19.5 C 36.5,23.5 34.8,26 32.5,28 C 34.2,23.8 34.8,20 34.5,16.2 C 34.2,13 32.2,12 30.2,13.2 C 29,14 28.2,15.6 28,17.5 Z" stroke-width="3.5"/>
-  </g>
+  <!-- 1. Sợi Ahoge cắt gọn -->
+  <path d="M 28,17.5 C 26.5,12 29,8 33.2,8 C 37.5,8 39,13 37.5,19.5 C 36.5,23.5 34.8,26 32.5,28 C 34.2,23.8 34.8,20 34.5,16.2 C 34.2,13 32.2,12 30.2,13.2 C 29,14 28.2,15.6 28,17.5 Z" fill="url(#ti-hair)" stroke="#4A221B" stroke-width="1.5" stroke-linejoin="round"/>
 
-  <!-- 2. Sợi Ahoge cắt gọn -->
-  <path d="M 28,17.5 C 26.5,12 29,8 33.2,8 C 37.5,8 39,13 37.5,19.5 C 36.5,23.5 34.8,26 32.5,28 C 34.2,23.8 34.8,20 34.5,16.2 C 34.2,13 32.2,12 30.2,13.2 C 29,14 28.2,15.6 28,17.5 Z" fill="url(#ti-hair)" stroke="#522720" stroke-width="1.2" stroke-linejoin="round"/>
-
-  <!-- 3. Thanh ngang Teal -->
+  <!-- 2. Thanh ngang Teal -->
   <rect x="20" y="38.5" width="24" height="5" rx="2.5" fill="#3DB8BA"/>
 
-  <!-- 4. Hai trụ chữ H (màu tóc gốc + tai trong hồng đào) -->
-  <path d="M 11.5,54 L 11.5,24 C 11.5,16.5 12,10 14.5,5.5 C 19,10 23.5,16.5 23.5,24 L 23.5,54 C 23.5,57.5 20.8,60 17.5,60 C 14.2,60 11.5,57.5 11.5,54 Z" fill="url(#ti-hair)" stroke="#522720" stroke-width="1.4"/>
+  <!-- 3. Hai trụ chữ H (màu tóc gốc + tai trong hồng đào) -->
+  <path d="M 11.5,54 L 11.5,24 C 11.5,16.5 12,10 14.5,5.5 C 19,10 23.5,16.5 23.5,24 L 23.5,54 C 23.5,57.5 20.8,60 17.5,60 C 14.2,60 11.5,57.5 11.5,54 Z" fill="url(#ti-hair)" stroke="#4A221B" stroke-width="1.7"/>
   <path d="M 14,23.5 C 14,17.5 14.5,13 15.6,10 C 18.4,13 20.6,17.5 20.8,23.5 Z" fill="url(#ti-ear)"/>
 
-  <path d="M 40.5,54 L 40.5,24 C 40.5,16.5 45,10 49.5,5.5 C 52,10 52.5,16.5 52.5,24 L 52.5,54 C 52.5,57.5 49.8,60 46.5,60 C 43.2,60 40.5,57.5 40.5,54 Z" fill="url(#ti-hair)" stroke="#522720" stroke-width="1.4"/>
+  <path d="M 40.5,54 L 40.5,24 C 40.5,16.5 45,10 49.5,5.5 C 52,10 52.5,16.5 52.5,24 L 52.5,54 C 52.5,57.5 49.8,60 46.5,60 C 43.2,60 40.5,57.5 40.5,54 Z" fill="url(#ti-hair)" stroke="#4A221B" stroke-width="1.7"/>
   <path d="M 43.2,23.5 C 43.4,17.5 45.6,13 48.4,10 C 49.5,13 50,17.5 50,23.5 Z" fill="url(#ti-ear)"/>
 
-  <!-- 5. Viên Capsule P10-P90 màu Gold -->
-  <rect x="25" y="35" width="14" height="12" rx="6" fill="url(#ti-gold)" stroke="#522720" stroke-width="1.4"/>
-  <circle cx="32" cy="41" r="2.3" fill="#522720"/>
+  <!-- 4. Viên Capsule P10-P90 màu Gold -->
+  <rect x="25" y="35" width="14" height="12" rx="6" fill="url(#ti-gold)" stroke="#4A221B" stroke-width="1.7"/>
+  <circle cx="32" cy="41" r="2.4" fill="#4A221B"/>
 
-  <!-- 6. Nơ ribbon truyền thống rút gọn nét dày cho kích thước Tray -->
+  <!-- 5. Nơ ribbon truyền thống rút gọn nét dày cho kích thước Tray (không viền trắng) -->
   <g transform="translate(11.5, 29.5) rotate(-18)">
-    <!-- Viền trắng mảnh quanh nơ -->
-    <g fill="#F7FBF5" stroke="#F7FBF5" stroke-width="2.6" stroke-linejoin="round">
-      <path d="M -0.8,0.8 L -7.2,7.2 L -4.4,6.8 L -3.6,9 L 0.4,2.2 Z"/>
-      <path d="M 0.8,0.8 L 6.8,6.8 L 4.2,6.4 L 3.4,8.6 L -0.4,2.2 Z"/>
-      <path d="M -1,-1 L -7.8,-4 C -8.6,-4.3 -9.2,-3.6 -9.2,-2.6 L -9.2,2.2 C -9.2,3.1 -8.5,3.6 -7.6,3.2 L -1,1.1 Z"/>
-      <path d="M 1,-1 L 7.8,-4 C 8.6,-4.3 9.2,-3.6 9.2,-2.6 L 9.2,2.2 C 9.2,3.1 8.5,3.6 7.6,3.2 L 1,1.1 Z"/>
-    </g>
     <!-- Đuôi nơ Navy -->
     <path d="M -0.8,0.8 L -7.2,7.2 L -4.4,6.8 L -3.6,9 L 0.4,2.2 Z" fill="#1C2C4E"/>
     <path d="M 0.8,0.8 L 6.8,6.8 L 4.2,6.4 L 3.4,8.6 L -0.4,2.2 Z" fill="#1C2C4E"/>
     <!-- Hai cánh nơ Teal + sọc trắng -->
     <path d="M -1,-1 L -7.8,-4 C -8.6,-4.3 -9.2,-3.6 -9.2,-2.6 L -9.2,2.2 C -9.2,3.1 -8.5,3.6 -7.6,3.2 L -1,1.1 Z" fill="#3DB8BA"/>
     <path d="M -4.2,-2.4 L -6.4,-3.4 L -6.4,2.8 L -4.2,2.1 Z" fill="#F8FAFC"/>
-    <path d="M -1,-1 L -7.8,-4 C -8.6,-4.3 -9.2,-3.6 -9.2,-2.6 L -9.2,2.2 C -9.2,3.1 -8.5,3.6 -7.6,3.2 L -1,1.1 Z" fill="none" stroke="#1C2C4E" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M -1,-1 L -7.8,-4 C -8.6,-4.3 -9.2,-3.6 -9.2,-2.6 L -9.2,2.2 C -9.2,3.1 -8.5,3.6 -7.6,3.2 L -1,1.1 Z" fill="none" stroke="#1C2C4E" stroke-width="1.2" stroke-linejoin="round"/>
 
     <path d="M 1,-1 L 7.8,-4 C 8.6,-4.3 9.2,-3.6 9.2,-2.6 L 9.2,2.2 C 9.2,3.1 8.5,3.6 7.6,3.2 L 1,1.1 Z" fill="#3DB8BA"/>
     <path d="M 4.2,-2.4 L 6.4,-3.4 L 6.4,2.8 L 4.2,2.1 Z" fill="#F8FAFC"/>
-    <path d="M 1,-1 L 7.8,-4 C 8.6,-4.3 9.2,-3.6 9.2,-2.6 L 9.2,2.2 C 9.2,3.1 8.5,3.6 7.6,3.2 L 1,1.1 Z" fill="none" stroke="#1C2C4E" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M 1,-1 L 7.8,-4 C 8.6,-4.3 9.2,-3.6 9.2,-2.6 L 9.2,2.2 C 9.2,3.1 8.5,3.6 7.6,3.2 L 1,1.1 Z" fill="none" stroke="#1C2C4E" stroke-width="1.2" stroke-linejoin="round"/>
 
     <!-- Nút thắt & chấm vàng -->
-    <rect x="-2" y="-2" width="4" height="4" rx="1.2" fill="#F8FAFC" stroke="#1C2C4E" stroke-width="0.9"/>
+    <rect x="-2" y="-2" width="4" height="4" rx="1.2" fill="#F8FAFC" stroke="#1C2C4E" stroke-width="1"/>
     <circle cx="0" cy="0" r="0.9" fill="url(#ti-gold)"/>
   </g>
 </svg>
