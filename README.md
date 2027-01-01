@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="UmaHowa Banner" width="100%" />
+</p>
+
 # UmaHowa
 
 **UmaHowa** is a lightweight, local-first desktop companion and **Team Trials analytics** application for *Umamusume: Pretty Derby* (Global Steam), built with **Tauri v2**, **Rust**, **React 19**, and **SQLite**.
