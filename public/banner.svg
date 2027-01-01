@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <!-- Nền cỏ trường đua cho toàn bộ banner -->
+    <linearGradient id="bn-turf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#62BA56"/>
+      <stop offset="55%" stop-color="#459A46"/>
+      <stop offset="100%" stop-color="#2D7536"/>
+    </linearGradient>
+
+    <!-- Ánh nắng góc trên trái -->
+    <radialGradient id="bn-glow" cx="15%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#A8F08D" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A8F08D" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Token màu chữ Uma (Nâu hạt dẻ) & Howa (Mejiro Teal) -->
+    <linearGradient id="bn-uma-hair" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B06B58"/>
+      <stop offset="100%" stop-color="#804337"/>
+    </linearGradient>
+    <linearGradient id="bn-howa-teal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4BD1D3"/>
+      <stop offset="100%" stop-color="#289CA0"/>
+    </linearGradient>
+
+    <!-- Bóng đổ -->
+    <filter id="bn-shadow-lg" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#103315" flood-opacity="0.32"/>
+    </filter>
+    <filter id="bn-word-shadow" x="-10%" y="-15%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#133B18" flood-opacity="0.34"/>
+    </filter>
+
+    <clipPath id="bn-frame-clip">
+      <rect x="8" y="8" width="1264" height="304" rx="26"/>
+    </clipPath>
+    <clipPath id="bn-thumb-clip">
+      <rect x="0" y="0" width="56" height="56" rx="14"/>
+    </clipPath>
+
+    <!-- Defs riêng cho App Icon bản chốt (prefix bi-) -->
+    <linearGradient id="bi-turf" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#64BC57"/>
+      <stop offset="100%" stop-color="#3F9142"/>
+    </linearGradient>
+    <linearGradient id="bi-hair" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B06B58"/>
+      <stop offset="100%" stop-color="#804337"/>
+    </linearGradient>
+    <linearGradient id="bi-ear-inner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7C1BA"/>
+      <stop offset="100%" stop-color="#E59891"/>
+    </linearGradient>
+    <linearGradient id="bi-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAE6A2"/>
+      <stop offset="100%" stop-color="#D9A343"/>
+    </linearGradient>
+    <filter id="bi-shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#19421D" flood-opacity="0.32"/>
+    </filter>
+    <clipPath id="bi-clip">
+      <rect x="24" y="24" width="464" height="464" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. NỀN BANNER SÂN CỎ SỌC DỌC -->
+  <g clip-path="url(#bn-frame-clip)">
+    <rect x="8" y="8" width="1264" height="304" rx="26" fill="url(#bn-turf)"/>
+
+    <!-- 16 sọc cắt cỏ dọc đồng bộ với App Icon -->
+    <g fill="#92E67C" opacity="0.16">
+      <rect x="8" y="8" width="79" height="304"/>
+      <rect x="166" y="8" width="79" height="304"/>
+      <rect x="324" y="8" width="79" height="304"/>
+      <rect x="482" y="8" width="79" height="304"/>
+      <rect x="640" y="8" width="79" height="304"/>
+      <rect x="798" y="8" width="79" height="304"/>
+      <rect x="956" y="8" width="79" height="304"/>
+      <rect x="1114" y="8" width="79" height="304"/>
+    </g>
+    <g fill="#1F5724" opacity="0.14">
+      <rect x="87" y="8" width="79" height="304"/>
+      <rect x="245" y="8" width="79" height="304"/>
+      <rect x="403" y="8" width="79" height="304"/>
+      <rect x="561" y="8" width="79" height="304"/>
+      <rect x="719" y="8" width="79" height="304"/>
+      <rect x="877" y="8" width="79" height="304"/>
+      <rect x="1035" y="8" width="79" height="304"/>
+      <rect x="1193" y="8" width="79" height="304"/>
+    </g>
+
+    <rect x="8" y="8" width="1264" height="304" fill="url(#bn-glow)"/>
+
+    <!-- Đường ray trắng mờ sát chân banner -->
+    <line x1="8" y1="286" x2="1272" y2="286" stroke="#F8FBF5" stroke-opacity="0.22" stroke-width="2"/>
+    <g stroke="#F8FBF5" stroke-opacity="0.28" stroke-width="2">
+      <line x1="300" y1="280" x2="300" y2="292"/>
+      <line x1="460" y1="280" x2="460" y2="292"/>
+      <line x1="620" y1="280" x2="620" y2="292"/>
+      <line x1="780" y1="280" x2="780" y2="292"/>
+    </g>
+  </g>
+  <rect x="10" y="10" width="1260" height="300" rx="24" fill="none" stroke="#F8FBF5" stroke-opacity="0.35" stroke-width="2.5"/>
+
+  <!-- 2. BÊN TRÁI: APP ICON BẢN CHỐT (192x192) -->
+  <g filter="url(#bn-shadow-lg)">
+    <g transform="translate(56, 64) scale(0.375)">
+      <g clip-path="url(#bi-clip)">
+        <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bi-turf)"/>
+        <g fill="#92E67C" opacity="0.22">
+          <rect x="24" y="24" width="58" height="464"/>
+          <rect x="140" y="24" width="58" height="464"/>
+          <rect x="256" y="24" width="58" height="464"/>
+          <rect x="372" y="24" width="58" height="464"/>
+        </g>
+        <g fill="#25632A" opacity="0.14">
+          <rect x="82" y="24" width="58" height="464"/>
+          <rect x="198" y="24" width="58" height="464"/>
+          <rect x="314" y="24" width="58" height="464"/>
+          <rect x="430" y="24" width="58" height="464"/>
+        </g>
+      </g>
+      <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="#F8FBF5" stroke-opacity="0.72" stroke-width="8"/>
+
+      <g filter="url(#bi-shadow)">
+        <g fill="#F7FBF5" stroke="#F7FBF5" stroke-width="14" stroke-linejoin="round">
+          <rect x="188" y="282" width="136" height="16" rx="8"/>
+          <path d="M 144,380 L 144,196 C 144,152 146,116 158,92 C 182,114 204,152 204,196 L 204,380 C 204,398 190,410 174,410 C 158,410 144,398 144,380 Z"/>
+          <path d="M 308,380 L 308,196 C 308,152 330,114 354,92 C 366,116 368,152 368,196 L 368,380 C 368,398 354,410 338,410 C 322,410 308,398 308,380 Z"/>
+          <rect x="216" y="268" width="80" height="44" rx="22"/>
+        </g>
+        <path d="M 236,154 C 228,128 240,102 262,102 C 286,102 294,132 286,168 C 280,194 270,210 258,222 C 267,196 271,172 270,150 C 269,128 256,122 246,128 C 239,134 236,143 236,154 Z" fill="#F7FBF5" stroke="#F7FBF5" stroke-width="12" stroke-linejoin="round"/>
+        <path d="M 236,154 C 228,128 240,102 262,102 C 286,102 294,132 286,168 C 280,194 270,210 258,222 C 267,196 271,172 270,150 C 269,128 256,122 246,128 C 239,134 236,143 236,154 Z" fill="url(#bi-hair)" stroke="#5E2F27" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M 245,119 C 256,108 273,111 278,130" fill="none" stroke="#D49582" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+        <rect x="188" y="282" width="136" height="16" rx="8" fill="#3DB8BA"/>
+        <path d="M 144,380 L 144,196 C 144,152 146,116 158,92 C 182,114 204,152 204,196 L 204,380 C 204,398 190,410 174,410 C 158,410 144,398 144,380 Z" fill="url(#bi-hair)" stroke="#5E2F27" stroke-width="3"/>
+        <path d="M 156,192 C 156,158 158,132 164,115 C 179,132 191,158 192,192 Z" fill="url(#bi-ear-inner)"/>
+        <path d="M 158,244 L 158,364" stroke="#D49582" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+        <path d="M 308,380 L 308,196 C 308,152 330,114 354,92 C 366,116 368,152 368,196 L 368,380 C 368,398 354,410 338,410 C 322,410 308,398 308,380 Z" fill="url(#bi-hair)" stroke="#5E2F27" stroke-width="3"/>
+        <path d="M 320,192 C 321,158 333,132 348,115 C 354,132 356,158 356,192 Z" fill="url(#bi-ear-inner)"/>
+        <path d="M 322,236 L 322,364" stroke="#D49582" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+        <rect x="216" y="268" width="80" height="44" rx="22" fill="url(#bi-gold)" stroke="#5E2F27" stroke-width="3"/>
+        <circle cx="256" cy="290" r="9" fill="#5E2F27"/>
+        <g transform="translate(146, 218) rotate(-20)">
+          <g fill="#F7FBF5" stroke="#F7FBF5" stroke-width="6" stroke-linejoin="round">
+            <path d="M -4,4 L -40,40 L -25,38 L -21,50 L 2,12 Z"/>
+            <path d="M 4,4 L 38,38 L 23,36 L 19,48 L -2,12 Z"/>
+            <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z"/>
+            <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z"/>
+          </g>
+          <path d="M -4,4 L -40,40 L -25,38 L -21,50 L 2,12 Z" fill="#1C2C4E" stroke="#14203A" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M 4,4 L 38,38 L 23,36 L 19,48 L -2,12 Z" fill="#1C2C4E" stroke="#14203A" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z" fill="#3DB8BA"/>
+          <path d="M -24,-13 L -36,-18.4 L -36,15.7 L -24,11.8 Z" fill="#F8FAFC"/>
+          <path d="M -6,-5 L -44,-22 C -49,-24 -52,-20 -52,-15 L -52,12 C -52,17 -48,20 -43,18 L -6,6 Z" fill="none" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="-10" y1="0" x2="-22" y2="-2" stroke="#227E82" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z" fill="#3DB8BA"/>
+          <path d="M 24,-13 L 36,-18.4 L 36,15.7 L 24,11.8 Z" fill="#F8FAFC"/>
+          <path d="M 6,-5 L 44,-22 C 49,-24 52,-20 52,-15 L 52,12 C 52,17 48,20 43,18 L 6,6 Z" fill="none" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="10" y1="0" x2="22" y2="-2" stroke="#227E82" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M -8,-9 C -3,-11 3,-11 8,-9 C 10,-3 10,4 8,10 C 3,12 -3,12 -8,10 C -10,4 -10,-3 -8,-9 Z" fill="#F8FAFC" stroke="#1C2C4E" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M 0,-4.5 L 4.5,0.5 L 0,5.5 L -4.5,0.5 Z" fill="url(#bi-gold)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 3. Ở GIỮA: WORDMARK UMA (NÂU HẠT DẺ) + HOWA (TEAL), TAGLINE & 3 PILLS -->
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <text x="288" y="90" font-size="13" font-weight="700" letter-spacing="2.2" fill="#E2F7DE" opacity="0.94">
+      UMAMUSUME: PRETTY DERBY · TEAM TRIALS
+    </text>
+
+    <!-- Chữ UmaHowa có viền trắng kem nền phía sau đồng bộ chữ H trong icon -->
+    <g filter="url(#bn-word-shadow)">
+      <!-- Lớp viền trắng kem nền -->
+      <text x="284" y="158" font-size="68" font-weight="800" letter-spacing="-1.5" fill="#F7FBF5" stroke="#F7FBF5" stroke-width="11" stroke-linejoin="round">
+        <tspan>Uma</tspan><tspan>Howa</tspan>
+      </text>
+      <!-- Lớp màu token chính thức: Uma = Nâu hạt dẻ, Howa = Teal -->
+      <text x="284" y="158" font-size="68" font-weight="800" letter-spacing="-1.5">
+        <tspan fill="url(#bn-uma-hair)">Uma</tspan><tspan fill="url(#bn-howa-teal)">Howa</tspan>
+      </text>
+    </g>
+
+    <text x="288" y="198" font-size="19.5" font-weight="500" fill="#F2FAF0" opacity="0.96">
+      Lightweight, local-first Team Trials analytics companion
+    </text>
+
+    <!-- 3 thẻ pill tính năng -->
+    <g transform="translate(288, 224)">
+      <rect x="0" y="0" width="152" height="32" rx="16" fill="#17243D" fill-opacity="0.82" stroke="#58CECE" stroke-opacity="0.55" stroke-width="1.5"/>
+      <circle cx="18" cy="16" r="4.5" fill="#58CECE"/>
+      <text x="31" y="20.5" font-size="12.5" font-weight="600" fill="#F4FAF9">100% Local-First</text>
+
+      <rect x="164" y="0" width="160" height="32" rx="16" fill="#17243D" fill-opacity="0.82" stroke="#FAE6A2" stroke-opacity="0.55" stroke-width="1.5"/>
+      <circle cx="182" cy="16" r="4.5" fill="#FAE6A2"/>
+      <text x="195" y="20.5" font-size="12.5" font-weight="600" fill="#FDF8E8">P10–P90 Analytics</text>
+
+      <rect x="336" y="0" width="158" height="32" rx="16" fill="#17243D" fill-opacity="0.82" stroke="#92E67C" stroke-opacity="0.55" stroke-width="1.5"/>
+      <circle cx="354" cy="16" r="4.5" fill="#82E372"/>
+      <text x="367" y="20.5" font-size="12.5" font-weight="600" fill="#F2FAF0">Tauri v2 · &lt; 25 MB</text>
+    </g>
+  </g>
+
+  <!-- 4. BÊN PHẢI: THẺ UMA CARD THỰC TẾ TRONG APP UMAHOWA ("Honse") -->
+  <g filter="url(#bn-shadow-lg)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <!-- Khung thẻ trắng bo tròn đúng UI gốc -->
+    <rect x="836" y="48" width="388" height="224" rx="20" fill="#FFFFFF" stroke="#D5ECDE" stroke-width="2"/>
+
+    <!-- Thumb vector tối giản đại diện "Honse" (56x56) -->
+    <g transform="translate(858, 70)">
+      <g clip-path="url(#bn-thumb-clip)">
+        <rect width="56" height="56" rx="14" fill="#EAF6EE"/>
+        <!-- Vai áo kẻ sọc Teal/Trắng tối giản -->
+        <path d="M 10,56 C 12,45 19,42 28,42 C 37,42 44,45 46,56 Z" fill="#3DB8BA"/>
+        <rect x="24" y="43" width="8" height="13" fill="#FFFFFF"/>
+        <!-- Tai ngựa nâu hạt dẻ + tai trong hồng -->
+        <path d="M 16,24 C 13,15 13,8 17,5 C 21,8 23,14 24,21 Z" fill="#9E5A49"/>
+        <path d="M 17,21 C 15.5,15 15.8,10.5 17.6,8.5 C 20,10.5 21.2,15 21.5,20 Z" fill="#F5B8B0"/>
+        <path d="M 32,21 C 33,14 35,8 39,5 C 43,8 43,15 40,24 Z" fill="#9E5A49"/>
+        <path d="M 34.5,20 C 34.8,15 36,10.5 38.4,8.5 C 40.2,10.5 40.5,15 39,21 Z" fill="#F5B8B0"/>
+        <!-- Ahoge nhỏ -->
+        <path d="M 25.5,13.5 C 24.5,10 26.5,7.5 29,7.5 C 31.8,7.5 32.5,11 31,15.5 C 30.2,17.5 29,18.8 28,19.5 C 29.2,16.5 29.5,13.8 29,11.8 C 28.5,10.2 26.5,10.5 25.5,13.5 Z" fill="#9E5A49"/>
+        <!-- Tóc & khuôn mặt howa tối giản -->
+        <circle cx="28" cy="30" r="13.5" fill="#9E5A49"/>
+        <ellipse cx="28" cy="32.5" rx="9.5" ry="8.5" fill="#FFF3EC"/>
+        <!-- Tóc mái cong nhẹ -->
+        <path d="M 18,28 C 21,22 35,22 38,28 C 35,26 31,26 28,28 C 25,26 21,26 18,28 Z" fill="#9E5A49"/>
+        <!-- Mắt cười dịu & miệng nhỏ -->
+        <path d="M 22.5,32.5 Q 24.2,30.8 25.8,32.5" fill="none" stroke="#5E2F27" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 30.2,32.5 Q 31.8,30.8 33.5,32.5" fill="none" stroke="#5E2F27" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 26.5,36 Q 28,37.3 29.5,36" fill="none" stroke="#804337" stroke-width="1.3" stroke-linecap="round"/>
+        <!-- Chiếc nơ Teal nhỏ ở chân tai trái ảnh -->
+        <g transform="translate(16.5, 19.5) rotate(-20)">
+          <path d="M -1,-0.5 L -5.5,-2.5 L -5.5,2 L -1,0.5 Z" fill="#3DB8BA" stroke="#1C2C4E" stroke-width="0.8" stroke-linejoin="round"/>
+          <path d="M 1,-0.5 L 5.5,-2.5 L 5.5,2 L 1,0.5 Z" fill="#3DB8BA" stroke="#1C2C4E" stroke-width="0.8" stroke-linejoin="round"/>
+          <circle cx="0" cy="0" r="1.4" fill="#FFFFFF" stroke="#1C2C4E" stroke-width="0.7"/>
+        </g>
+      </g>
+      <rect width="56" height="56" rx="14" fill="none" stroke="#D1EADB" stroke-width="1.5"/>
+    </g>
+
+    <!-- Tên nhân vật (Honse) & Running Style (END) -->
+    <text x="928" y="95" font-size="21" font-weight="700" fill="#111827">Honse</text>
+    <text x="928" y="117" font-size="14" font-weight="600" fill="#6B7C73">END</text>
+
+    <!-- Điểm trung bình bên phải -->
+    <text x="1202" y="96" text-anchor="end" font-size="25" font-weight="800" fill="#111827">70,844</text>
+    <text x="1202" y="117" text-anchor="end" font-size="13" font-weight="500" fill="#6B7C73">avg adj</text>
+
+    <!-- Dòng P10-P90 & Stable (±18%) -->
+    <text x="858" y="156" font-size="13" font-weight="600" fill="#586960">P10–P90: 59.4k – 85.4k</text>
+    <text x="1202" y="156" text-anchor="end" font-size="13" font-weight="700" fill="#159A55">Stable (±18%)</text>
+
+    <!-- Thanh phân bố 12 ô đúng như UI thực tế -->
+    <g>
+      <!-- 4 ô xám đầu -->
+      <rect x="858" y="170" width="24" height="9" rx="4.5" fill="#E3EAE6"/>
+      <rect x="887" y="170" width="24" height="9" rx="4.5" fill="#E3EAE6"/>
+      <rect x="916" y="170" width="24" height="9" rx="4.5" fill="#E3EAE6"/>
+      <rect x="945" y="170" width="24" height="9" rx="4.5" fill="#E3EAE6"/>
+      <!-- 3 ô xanh mint -->
+      <rect x="974" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <rect x="1003" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <rect x="1032" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <!-- 1 ô xanh đậm (điểm trung tâm) -->
+      <rect x="1061" y="170" width="24" height="9" rx="4.5" fill="#16A34A"/>
+      <!-- 3 ô xanh mint -->
+      <rect x="1090" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <rect x="1119" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <rect x="1148" y="170" width="24" height="9" rx="4.5" fill="#6EE79E"/>
+      <!-- 1 ô xám cuối -->
+      <rect x="1177" y="170" width="24" height="9" rx="4.5" fill="#E3EAE6"/>
+    </g>
+
+    <!-- Thanh Unique 100% ở dưới cùng -->
+    <rect x="858" y="198" width="344" height="46" rx="12" fill="#ECF7F0"/>
+    <circle cx="878" cy="221" r="5" fill="#18A352"/>
+    <text x="893" y="226" font-size="14" font-weight="700" fill="#15803D">Unique 100%</text>
+  </g>
+</svg>
