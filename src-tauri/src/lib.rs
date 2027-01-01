@@ -65,7 +65,7 @@ pub fn run() {
         );
     }
 
-    let mut builder = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_or_recreate_main_window(app);
         }))
@@ -73,9 +73,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init());
 
     #[cfg(debug_assertions)]
-    {
-        builder = builder.plugin(tauri_plugin_mcp_bridge::init());
-    }
+    let builder = builder.plugin(tauri_plugin_mcp_bridge::init());
 
     let db_setup = Arc::clone(&db);
     let paths_setup = paths.clone();
