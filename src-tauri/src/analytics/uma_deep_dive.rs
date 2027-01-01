@@ -16,7 +16,7 @@ use super::snapshot_diff::compute_snapshot_diff;
 use super::squad_overview::latest_score_reference;
 use super::stats::{
     build_score_histogram, compute_swing_pct, distance_label, normalize_fair_score,
-    percentile_sorted, running_style_label,
+    normalize_fair_score_with_penalty, percentile_sorted, running_style_label,
 };
 
 pub fn query_uma_deep_dive(
@@ -68,6 +68,7 @@ pub fn query_uma_deep_dive(
         hit_zero_hp: bool,
         is_late_start: bool,
         unique_procced: bool,
+        flat_penalty_score: i32,
         adj_score: u32,
     }
 
@@ -75,7 +76,8 @@ pub fn query_uma_deep_dive(
         let mut out = Vec::new();
         let mut stmt = conn.prepare(
             "SELECT match_id, captured_at, running_style, same_style_count, is_ace,
-                    finish_order, hit_zero_hp, is_late_start, unique_procced, base_score_total
+                    finish_order, hit_zero_hp, is_late_start, unique_procced,
+                    base_score_total, flat_penalty_score
              FROM uma_race_entries
              WHERE trained_chara_id = ?1 AND distance_type = ?2 AND (?3 = 1 OR used_parfait = 0)
              ORDER BY captured_at ASC, id ASC",
@@ -85,6 +87,7 @@ pub fn query_uma_deep_dive(
             |r| {
                 let is_ace = r.get::<_, i64>(4)? != 0;
                 let base_total: i64 = r.get(9)?;
+                let flat_penalty: i64 = r.get(10)?;
                 Ok(EntrySample {
                     match_id: r.get(0)?,
                     captured_at: r.get(1)?,
@@ -95,7 +98,13 @@ pub fn query_uma_deep_dive(
                     hit_zero_hp: r.get::<_, i64>(6)? != 0,
                     is_late_start: r.get::<_, i64>(7)? != 0,
                     unique_procced: r.get::<_, i64>(8)? != 0,
-                    adj_score: normalize_fair_score(base_total, opp_rate, latest_bonus),
+                    flat_penalty_score: flat_penalty as i32,
+                    adj_score: normalize_fair_score_with_penalty(
+                        base_total,
+                        flat_penalty,
+                        opp_rate,
+                        latest_bonus,
+                    ),
                 })
             },
         )?;
@@ -175,6 +184,7 @@ pub fn query_uma_deep_dive(
             adj_score: s.adj_score,
             unique_procced: s.unique_procced,
             finish_order: s.finish_order,
+            flat_penalty_score: s.flat_penalty_score,
         })
         .collect();
 
@@ -317,13 +327,20 @@ pub fn query_uma_deep_dive(
     for (tid, cid, st, ace) in teammate_ids {
         let mut stmt = conn.prepare(
             "SELECT finish_order, base_score_placement, base_score_unique,
-                    base_score_skills, base_score_positioning
+                    base_score_skills, base_score_positioning, flat_penalty_score
              FROM uma_race_entries
              WHERE trained_chara_id = ?1 AND distance_type = ?2 AND used_parfait = 0",
         )?;
-        let rows: Vec<(u8, i64, i64, i64, i64)> = stmt
+        let rows: Vec<(u8, i64, i64, i64, i64, i64)> = stmt
             .query_map(params![tid, distance_type], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
             })?
             .collect::<Result<Vec<_>, _>>()?;
 
@@ -334,12 +351,14 @@ pub fn query_uma_deep_dive(
             let avg_un = rows.iter().map(|r| r.2).sum::<i64>() / (cnt as i64);
             let avg_sk = rows.iter().map(|r| r.3).sum::<i64>() / (cnt as i64);
             let avg_po = rows.iter().map(|r| r.4).sum::<i64>() / (cnt as i64);
+            let avg_pen = rows.iter().map(|r| r.5).sum::<i64>() / (cnt as i64);
 
             let placement = normalize_fair_score(avg_pl, opp_rate, latest_bonus);
             let unique_score = normalize_fair_score(avg_un, opp_rate, latest_bonus);
             let skills = normalize_fair_score(avg_sk, opp_rate, latest_bonus);
             let positioning = normalize_fair_score(avg_po, opp_rate, latest_bonus);
-            let total = placement + unique_score + skills + positioning;
+            let total = ((placement + unique_score + skills + positioning) as i64 + avg_pen)
+                .max(0) as u32;
             let (t_name, _) = catalog.chara_name_and_color(cid);
 
             teammate_breakdown.push(TeammateScoreBreakdownDto {
@@ -503,6 +522,7 @@ pub fn query_uma_deep_dive(
                     s.first_seen_at, s.last_seen_at,
                     COUNT(e.id) AS races,
                     AVG(e.base_score_total) AS avg_base,
+                    AVG(e.flat_penalty_score) AS avg_pen,
                     AVG(e.finish_order) AS avg_fin,
                     AVG(e.unique_procced) AS uniq_rate
              FROM trained_uma_snapshots s
@@ -514,8 +534,9 @@ pub fn query_uma_deep_dive(
         let rows = stmt.query_map(params![chara_id, distance_type], |r| {
             let tid: i64 = r.get(0)?;
             let avg_base: f64 = r.get::<_, Option<f64>>(10)?.unwrap_or(0.0);
-            let avg_fin: f64 = r.get::<_, Option<f64>>(11)?.unwrap_or(0.0);
-            let uniq_rate: f64 = r.get::<_, Option<f64>>(12)?.unwrap_or(0.0);
+            let avg_pen: f64 = r.get::<_, Option<f64>>(11)?.unwrap_or(0.0);
+            let avg_fin: f64 = r.get::<_, Option<f64>>(12)?.unwrap_or(0.0);
+            let uniq_rate: f64 = r.get::<_, Option<f64>>(13)?.unwrap_or(0.0);
             Ok(UmaSnapshotRowDto {
                 trained_chara_id: tid,
                 card_id: r.get(1)?,
@@ -527,8 +548,9 @@ pub fn query_uma_deep_dive(
                 first_seen_at: r.get(7)?,
                 last_seen_at: r.get(8)?,
                 races_count: r.get(9)?,
-                avg_adjusted_score: normalize_fair_score(
+                avg_adjusted_score: normalize_fair_score_with_penalty(
                     avg_base.round() as i64,
+                    avg_pen.round() as i64,
                     opp_rate,
                     latest_bonus,
                 ),

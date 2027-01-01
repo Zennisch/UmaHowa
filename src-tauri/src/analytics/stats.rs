@@ -49,11 +49,23 @@ pub fn compute_swing_pct(p10: f64, p90: f64, mean: f64) -> f64 {
 }
 
 /// Fair in-game-scale normalization:
-/// `base_score * (1.0 + opp_bonus_rate + support_card_bonus / 10000.0)`
-/// Explicitly excludes Ace (+0.10) bonus to avoid biasing comparisons toward the Ace slot.
-pub fn normalize_fair_score(base_score: i64, opp_bonus_rate: f64, support_card_bonus: i64) -> u32 {
+/// `round(base_score * (1.0 + opp_bonus_rate + support_card_bonus / 10000.0)) + flat_penalty_score`
+/// Explicitly excludes Ace (+0.10) bonus to avoid biasing comparisons toward the Ace slot,
+/// while applying unscaled flat penalties (e.g. Rushed: `-500`, `-100/s`) after scaling.
+pub fn normalize_fair_score_with_penalty(
+    base_score: i64,
+    flat_penalty_score: i64,
+    opp_bonus_rate: f64,
+    support_card_bonus: i64,
+) -> u32 {
     let mult = 1.0 + opp_bonus_rate.max(0.0) + (support_card_bonus as f64) / 10000.0;
-    ((base_score as f64) * mult).round().max(0.0) as u32
+    let scaled = ((base_score as f64) * mult).round() + (flat_penalty_score as f64);
+    scaled.max(0.0) as u32
+}
+
+/// Fair in-game-scale normalization without flat penalties (for sub-components & team bonuses).
+pub fn normalize_fair_score(base_score: i64, opp_bonus_rate: f64, support_card_bonus: i64) -> u32 {
+    normalize_fair_score_with_penalty(base_score, 0, opp_bonus_rate, support_card_bonus)
 }
 
 /// Formats a rate as `XX.X%` without ever rounding `< 100%` up to `100%`.
@@ -220,5 +232,17 @@ mod tests {
         assert_eq!(format_rate_pct(463, 464), "99.8%");
         assert_eq!(format_rate_pct(999, 1000), "99.9%");
         assert_eq!(format_rate_pct(100, 100), "100%");
+    }
+
+    #[test]
+    fn normalize_fair_score_applies_flat_penalty_after_scaling() {
+        // Match #1471 baseline: opp_rate = 1.824393, support_card_bonus = 2743 (+27.43%)
+        let opp_rate = (654_134.0 / 211_100.0) - 1.0 - 0.2743;
+        // Mejiro Bright (no penalty): 23,100 * 3.098693 = 71,580
+        assert_eq!(normalize_fair_score_with_penalty(23_100, 0, opp_rate, 2743), 71_580);
+        // Vodka (-1,300 Rushed penalty): round(17,800 * 3.098693) - 1,300 = 53,857
+        assert_eq!(normalize_fair_score_with_penalty(17_800, -1_300, opp_rate, 2743), 53_857);
+        // Clamped at 0 if penalty exceeds scaled score
+        assert_eq!(normalize_fair_score_with_penalty(100, -5_000, opp_rate, 2743), 0);
     }
 }

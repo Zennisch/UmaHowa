@@ -11,9 +11,14 @@ use crate::error::{AppError, AppResult};
 
 const MIGRATION_001: &str = include_str!("../../migrations/001_initial_schema.sql");
 const MIGRATION_002: &str = include_str!("../../migrations/002_app_settings.sql");
+const MIGRATION_003: &str = include_str!("../../migrations/003_flat_penalty_score.sql");
 
 fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(MIGRATION_001), M::up(MIGRATION_002)])
+    Migrations::new(vec![
+        M::up(MIGRATION_001),
+        M::up(MIGRATION_002),
+        M::up(MIGRATION_003),
+    ])
 }
 
 /// Thread-safe SQLite database handle with WAL mode and schema migrations.

@@ -167,5 +167,30 @@
 
 ---
 
+### Issue #10 — Sai lệch `-328 pts` (`71,580` trong game vs `71,252` trong app) do điểm phạt phẳng `Rushed` làm nhiễu `opp_rate` & chưa trừ vào điểm chuẩn hóa
+- **Ngày ghi nhận**: 2027-01-02 (Re-opened từ Issue #6 trên `v0.2.0`)
+- **Mức độ**: `Medium`
+- **Tệp dữ liệu kiểm chứng**: `TT-20270101_220047_862.json` (`match_id = 1471`, Mejiro Bright `trained_chara_id = 4345`, Round 1, Long, 3rd place, non-Ace) + ảnh `Score Info` trong game (`71,580 pts`) & ảnh biểu đồ Runs (`#3 · 71,252 pts · Unique OK`).
+- **Kết quả điều tra**:
+  1. **Nguyên nhân gốc của `-328 pts` trên Mejiro Bright**:
+     - Trong trận `#1471` (`support_card_bonus = 2743` = `+27.43%`), Mejiro Bright có `base_score_total = 23,100` và `raw_score_total = 71,580` (hệ số thực tế `71,580 / 23,100 = 3.098701` = `1.0 + 1.8244 [Opponent] + 0.2743 [Support]`).
+     - Tuy nhiên, trong cùng trận `#1471`, có **3 Uma non-Ace khác bị dính Rushed** (`raw_score_id = 23` trừ phẳng `-500`, `raw_score_id = 24` trừ phẳng `-100/s`, `bonus_array = []` — game **không** nhân hệ số Opponent/Support lên điểm phạt):
+       - Round 3 `3586` (Vodka): `-500` + `-800` = `-1,300`
+       - Round 4 `4318` (King Halo): `-500` + `-200` = `-700`
+       - Round 4 `3691` (Curren Chan): `-500` + `-500` = `-1,000`
+       - Tổng điểm phạt phẳng non-Ace = **`-3,000 pts`**.
+     - Ở khâu ingest ([parser.rs](file:///D:/05_Project/uma-howa/src-tauri/src/ingest/parser.rs#L46-L49), [parser.rs:342](file:///D:/05_Project/uma-howa/src-tauri/src/ingest/parser.rs#L342-L344)): `raw_score_total` cộng cả `-3,000` (`raw_sum = 651,134`), nhưng `calc_base_score()` dùng `.max(0)` nên clamp toàn bộ điểm phạt âm về `0` (`base_sum = 211,100`).
+     - Hàm `latest_score_reference()` ([squad_overview.rs:19-43](file:///D:/05_Project/uma-howa/src-tauri/src/analytics/squad_overview.rs#L19-L43)) ước lượng `opp_rate` bằng `SUM(raw_score_total) / SUM(base_score_total)` gộp cả 10 Uma non-Ace → `651,134 / 211,100 = 3.084481` (thấp hơn `3.098693` đúng `-3,000 / 211,100 = -0.014211`).
+     - Kết quả: `23,100 × 3.084481 = 71,251.52 → 71,252 pts`, lệch đúng **`-328 pts`** so với `71,580 pts`, đồng thời kéo tụt điểm chuẩn hóa của toàn bộ Uma trong app bất cứ khi nào trận mới nhất có Uma non-Ace bị Rushed.
+  2. **Điểm phạt phẳng `Rushed` chưa phản ánh vào điểm chuẩn hóa của Uma bị Rushed**:
+     - Vì `calc_base_score()` clamp số âm về `0`, các Uma bị Rushed (`3586`, `4318`, `3691`) hiện không bị trừ khoản phạt phẳng `-1,300 / -700 / -1,000` trong điểm chuẩn hóa.
+- **Hướng xử lý đã chốt & triển khai (`fix/issue-10-rushed-score-normalization`)**:
+  1. **Migration `003_flat_penalty_score.sql` + Ingest**: Thêm cột `flat_penalty_score INTEGER NOT NULL DEFAULT 0` cho `uma_race_entries`, backfill tự động cho dữ liệu cũ dựa theo hệ số sạch cùng `round_id`, và ghi nhận trực tiếp từ `score_array` (`score < 0 && bonus_array.is_empty()`) khi ingest mới.
+  2. **Fix `opp_rate` reference**: `latest_score_reference()` loại trừ `flat_penalty_score` (`SUM(raw_score_total - flat_penalty_score) / SUM(base_score_total)`) để điểm phạt Rushed không kéo tụt hệ số quy chiếu toàn app (`Mejiro Bright`: `71,580 pts` khớp 100% game).
+  3. **Chuẩn hóa điểm có trừ phạt phẳng**: `normalize_fair_score_with_penalty()` áp công thức `round(base_score * (1 + opp_rate + support_bonus / 10000)) + flat_penalty_score` xuyên suốt `squad_overview`, `uma_deep_dive`, `snapshot_diff` (`Vodka`: `53,857 pts` khớp 100% game).
+  4. **UX biểu đồ `Runs` (Phương án A)**: Giữ nguyên màu cột Xanh/Đỏ cho Unique, thêm chấm tròn cam nhỏ (`#F59E0B`) dưới đáy cột bị Rushed, legend đếm `Rushed (N)` khi có trận Rushed trong 45 trận gần nhất, và hover readout hiển thị `· Rushed (-1,300)`.
+
+---
+
 ## Bước tiếp theo
-Tài liệu đã tổng hợp đầy đủ **9 issues** (từ `#1` đến `#9`) kèm bằng chứng kiểm chứng, **chưa sửa bất kỳ dòng code nào**. Chờ bạn xác nhận để bắt đầu tiến hành sửa đồng bộ (gồm 1 commit sửa `name_en` ở `uma-howa-data` + sửa toàn bộ Issues `#1–#9` ở `uma-howa` rồi chạy lại Visual QA qua MCP `tauri`).
+Tài liệu đã tổng hợp đầy đủ **10 issues** (từ `#1` đến `#10`). Tất cả đều đã được khắc phục và kiểm chứng bằng unit/integration tests + live DB backup.

@@ -13,10 +13,12 @@ use super::dto::{
 };
 use super::stats::{
     build_range_capsules, compute_swing_pct, distance_label, format_rate_pct, normalize_fair_score,
-    percentile_sorted, running_style_label,
+    normalize_fair_score_with_penalty, percentile_sorted, running_style_label,
 };
 
 /// Returns `(latest_opp_bonus_rate, latest_support_card_bonus)` from the most recent match.
+/// Subtracts unscaled `flat_penalty_score` (<= 0) from `raw_score_total` so Rushed deductions
+/// do not drag down the estimated opponent rating bonus multiplier.
 pub fn latest_score_reference(conn: &Connection) -> AppResult<(f64, i64)> {
     let latest: Option<(i64, i64)> = conn
         .query_row(
@@ -28,15 +30,16 @@ pub fn latest_score_reference(conn: &Connection) -> AppResult<(f64, i64)> {
     let Some((match_id, support_bonus)) = latest else {
         return Ok((1.83, 0));
     };
-    let (raw_sum, base_sum): (i64, i64) = conn.query_row(
-        "SELECT COALESCE(SUM(raw_score_total), 0), COALESCE(SUM(base_score_total), 0)
+    let (clean_raw_sum, base_sum): (i64, i64) = conn.query_row(
+        "SELECT COALESCE(SUM(raw_score_total - flat_penalty_score), 0),
+                COALESCE(SUM(base_score_total), 0)
          FROM uma_race_entries
          WHERE match_id = ?1 AND is_ace = 0",
         params![match_id],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     let opp_rate = if base_sum > 0 {
-        ((raw_sum as f64 / base_sum as f64) - 1.0 - (support_bonus as f64) / 10000.0)
+        ((clean_raw_sum as f64 / base_sum as f64) - 1.0 - (support_bonus as f64) / 10000.0)
             .clamp(0.0, 5.0)
     } else {
         1.83
@@ -148,6 +151,7 @@ pub fn query_squad_overview(
              SELECT m.id, m.captured_at,
                     COALESCE((SELECT SUM(e.base_score_total) FROM uma_race_entries e WHERE e.match_id = m.id), 0)
                     + COALESCE((SELECT SUM(r.base_team_bonus) FROM match_rounds r WHERE r.match_id = m.id), 0) AS fair_base_total,
+                    COALESCE((SELECT SUM(e.flat_penalty_score) FROM uma_race_entries e WHERE e.match_id = m.id), 0) AS flat_penalty_total,
                     m.used_parfait
              FROM matches m
              JOIN selected_matches sm ON sm.id = m.id
@@ -160,7 +164,8 @@ pub fn query_squad_overview(
                 r.get::<_, i64>(0)?,
                 r.get::<_, i64>(1)?,
                 r.get::<_, i64>(2)?,
-                r.get::<_, i64>(3)? != 0,
+                r.get::<_, i64>(3)?,
+                r.get::<_, i64>(4)? != 0,
             ))
         };
         let rows: Vec<_> = match &cte {
@@ -172,8 +177,9 @@ pub fn query_squad_overview(
                 .collect::<Result<_, _>>()?,
             WindowCte::AllTime => stmt.query_map([], map_row)?.collect::<Result<_, _>>()?,
         };
-        for (mid, cap_at, base_total, parfait) in rows {
-            let adj = normalize_fair_score(base_total, opp_rate, latest_bonus);
+        for (mid, cap_at, base_total, penalty_total, parfait) in rows {
+            let adj =
+                normalize_fair_score_with_penalty(base_total, penalty_total, opp_rate, latest_bonus);
             raw_runs.push((mid, cap_at, adj, parfait));
         }
     }
@@ -270,7 +276,8 @@ pub fn query_squad_overview(
         let sql = format!(
             "{}
              SELECT e.distance_type, e.trained_chara_id, e.chara_id, e.running_style, e.is_ace,
-                    e.finish_order, e.unique_procced, e.hit_zero_hp, e.base_score_total, e.used_parfait
+                    e.finish_order, e.unique_procced, e.hit_zero_hp, e.base_score_total,
+                    e.flat_penalty_score, e.used_parfait
              FROM uma_race_entries e
              JOIN selected_matches sm ON sm.id = e.match_id",
             cte.cte_sql()
@@ -278,8 +285,10 @@ pub fn query_squad_overview(
         let mut stmt = conn.prepare(&sql)?;
         let map_row = |r: &rusqlite::Row<'_>| {
             let base_total: i64 = r.get(8)?;
+            let flat_penalty: i64 = r.get(9)?;
             let is_ace = r.get::<_, i64>(4)? != 0;
-            let adj_score = normalize_fair_score(base_total, opp_rate, latest_bonus);
+            let adj_score =
+                normalize_fair_score_with_penalty(base_total, flat_penalty, opp_rate, latest_bonus);
             Ok((
                 EntryRow {
                     distance_type: r.get::<_, u8>(0)?,
@@ -292,7 +301,7 @@ pub fn query_squad_overview(
                     hit_zero_hp: r.get::<_, i64>(7)? != 0,
                     adj_score,
                 },
-                r.get::<_, i64>(9)? != 0,
+                r.get::<_, i64>(10)? != 0,
             ))
         };
         let rows: Vec<_> = match &cte {

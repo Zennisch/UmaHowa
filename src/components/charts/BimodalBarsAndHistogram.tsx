@@ -12,14 +12,19 @@ export function BimodalBarsAndHistogram({
   consistency,
 }: BimodalBarsAndHistogramProps) {
   const [viewMode, setViewMode] = useState<"auto" | "runs" | "histogram">("auto");
-  const [hoverText, setHoverText] = useState<string | null>(null);
+  const [hoverInfo, setHoverInfo] = useState<{
+    main: string;
+    rushedPenalty?: number;
+  } | null>(null);
 
   const effectiveMode =
     viewMode === "auto" ? (chart.total_runs > 45 ? "histogram" : "runs") : viewMode;
 
+  const rushedInRecent = chart.recent_runs.filter((r) => r.flat_penalty_score < 0).length;
+
   const width = 432;
   const height = 84;
-  const padB = effectiveMode === "histogram" ? 16 : 4;
+  const padB = effectiveMode === "histogram" ? 16 : 10;
   const plotH = height - padB - 4;
 
   return (
@@ -27,8 +32,16 @@ export function BimodalBarsAndHistogram({
       {/* Top row: non-overlapping hover readout on left + mode toggle on right */}
       <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[22px]">
         <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-          {hoverText ? (
-            <span className="font-bold text-[var(--text-primary)]">{hoverText}</span>
+          {hoverInfo ? (
+            <span className="font-bold text-[var(--text-primary)]">
+              {hoverInfo.main}
+              {hoverInfo.rushedPenalty != null && hoverInfo.rushedPenalty < 0 && (
+                <span className="text-amber-600">
+                  {" "}
+                  · Rushed ({formatPts(hoverInfo.rushedPenalty)})
+                </span>
+              )}
+            </span>
           ) : effectiveMode === "runs" ? (
             <span>Last {chart.recent_runs.length} runs (chronological)</span>
           ) : (
@@ -86,25 +99,40 @@ export function BimodalBarsAndHistogram({
               const h = Math.max(10, ((r.adj_score - minScore) / span) * plotH);
               const x = startX + i * (barW + gap);
               const y = plotH + 2 - h;
+              const isRushed = r.flat_penalty_score < 0;
               return (
-                <rect
+                <g
                   key={r.match_id}
-                  x={x}
-                  y={y}
-                  width={barW}
-                  height={h}
-                  rx={3}
-                  fill={r.unique_procced ? "#16A34A" : "#E11D48"}
-                  className="cursor-pointer hover:opacity-80"
+                  className="cursor-pointer group"
                   onMouseEnter={() =>
-                    setHoverText(
-                      `#${r.finish_order} · ${formatPts(r.adj_score)} pts · ${
+                    setHoverInfo({
+                      main: `#${r.finish_order} · ${formatPts(r.adj_score)} pts · ${
                         r.unique_procced ? "Unique OK" : "Unique Missed"
                       }`,
-                    )
+                      rushedPenalty: isRushed ? r.flat_penalty_score : undefined,
+                    })
                   }
-                  onMouseLeave={() => setHoverText(null)}
-                />
+                  onMouseLeave={() => setHoverInfo(null)}
+                >
+                  <rect x={x} y={0} width={barW} height={height} fill="transparent" />
+                  <rect
+                    x={x}
+                    y={y}
+                    width={barW}
+                    height={h}
+                    rx={3}
+                    fill={r.unique_procced ? "#16A34A" : "#E11D48"}
+                    className="group-hover:opacity-80"
+                  />
+                  {isRushed && (
+                    <circle
+                      cx={x + barW / 2}
+                      cy={plotH + 7}
+                      r={2}
+                      fill="#F59E0B"
+                    />
+                  )}
+                </g>
               );
             });
           })()}
@@ -136,11 +164,11 @@ export function BimodalBarsAndHistogram({
                   key={`${b.label}-${i}`}
                   className="cursor-pointer"
                   onMouseEnter={() =>
-                    setHoverText(
-                      `${rangeLabel}: ${total} runs (${b.procced_count} Unique OK, ${b.missed_count} Missed)`,
-                    )
+                    setHoverInfo({
+                      main: `${rangeLabel}: ${total} runs (${b.procced_count} Unique OK, ${b.missed_count} Missed)`,
+                    })
                   }
-                  onMouseLeave={() => setHoverText(null)}
+                  onMouseLeave={() => setHoverInfo(null)}
                 >
                   <rect x={i * colW} y={0} width={colW} height={plotH + 4} fill="transparent" />
                   {b.missed_count > 0 && (
@@ -178,16 +206,24 @@ export function BimodalBarsAndHistogram({
           </strong>{" "}
           avg ({consistency.unique_procced_count})
         </span>
-        <span className="inline-flex items-center gap-1.5 truncate">
-          <span className="w-2 h-2 rounded-full bg-[var(--stat-sta)] shrink-0" />
-          Unique Missed:{" "}
-          <strong className="font-num text-[var(--text-primary)]">
-            {consistency.unique_missed_count > 0
-              ? formatCompactPts(consistency.unique_missed_avg)
-              : "—"}
-          </strong>{" "}
-          ({consistency.unique_missed_count})
-        </span>
+        <div className="inline-flex items-center gap-3 shrink-0">
+          {effectiveMode === "runs" && rushedInRecent > 0 && (
+            <span className="inline-flex items-center gap-1 text-amber-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+              Rushed ({rushedInRecent})
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <span className="w-2 h-2 rounded-full bg-[var(--stat-sta)] shrink-0" />
+            Unique Missed:{" "}
+            <strong className="font-num text-[var(--text-primary)]">
+              {consistency.unique_missed_count > 0
+                ? formatCompactPts(consistency.unique_missed_avg)
+                : "—"}
+            </strong>{" "}
+            ({consistency.unique_missed_count})
+          </span>
+        </div>
       </div>
     </div>
   );

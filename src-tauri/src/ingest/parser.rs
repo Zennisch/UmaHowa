@@ -341,6 +341,7 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
             })?;
 
             let mut raw_score_total: i64 = 0;
+            let mut flat_penalty_score: i64 = 0;
             let mut base_placement: i64 = 0;
             let mut base_unique: i64 = 0;
             let mut base_skills: i64 = 0;
@@ -351,6 +352,10 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
 
             for se in &cr.score_array {
                 raw_score_total += se.score;
+                if se.score < 0 && se.bonus_array.is_empty() {
+                    flat_penalty_score += se.score;
+                    continue;
+                }
                 let base = calc_base_score(se);
                 match se.raw_score_id {
                     60..=71 => base_placement += base,
@@ -373,7 +378,8 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
             }
 
             let base_total = base_placement + base_unique + base_skills + base_positioning;
-            let adj_total = ((base_total as f64) * support_mult).round() as i64;
+            let adj_total =
+                (((base_total as f64) * support_mult).round() as i64 + flat_penalty_score).max(0);
 
             round_base_sum += base_total;
             round_adj_sum += adj_total;
@@ -401,7 +407,8 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
                     start_delay_ms, is_late_start, rushed_ms, had_duel,
                     unique_procced, rare_skills_procced, normal_skills_procced,
                     raw_score_total, base_score_placement, base_score_unique,
-                    base_score_skills, base_score_positioning, base_score_total, adj_score_total
+                    base_score_skills, base_score_positioning, base_score_total, adj_score_total,
+                    flat_penalty_score
                 ) VALUES (
                     ?1, ?2, ?3, ?4, ?5,
                     ?6, ?7, ?8, ?9, ?10,
@@ -410,7 +417,8 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
                     ?19, ?20, ?21, ?22,
                     ?23, ?24, ?25,
                     ?26, ?27, ?28,
-                    ?29, ?30, ?31, ?32
+                    ?29, ?30, ?31, ?32,
+                    ?33
                 )",
                 params![
                     round_id,
@@ -444,7 +452,8 @@ pub fn ingest_tt_file(db: &Database, path: &Path) -> AppResult<IngestOutcome> {
                     base_skills,
                     base_positioning,
                     base_total,
-                    adj_total
+                    adj_total,
+                    flat_penalty_score
                 ],
             )?;
             let entry_id = tx.last_insert_rowid();

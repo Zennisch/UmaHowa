@@ -159,6 +159,7 @@ pub struct UmaRunBarDto {
     pub adj_score: u32,
     pub unique_procced: bool,
     pub finish_order: u8,
+    pub flat_penalty_score: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

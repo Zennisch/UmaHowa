@@ -7,7 +7,7 @@ use crate::db::models::EquippedSkill;
 use crate::error::{AppError, AppResult};
 
 use super::dto::{SkillDiffItemDto, SnapshotDiffDto, StatDeltasDto};
-use super::stats::normalize_fair_score;
+use super::stats::{normalize_fair_score, normalize_fair_score_with_penalty};
 
 struct SnapshotStats {
     spd: u16,
@@ -52,15 +52,16 @@ fn load_snapshot_stats(
 
     let equipped: Vec<EquippedSkill> = serde_json::from_str(&eq_json).unwrap_or_default();
 
-    let (races, avg_base, avg_uniq, uniq_rate): (u32, f64, f64, f64) = conn.query_row(
+    let (races, avg_base, avg_pen, avg_uniq, uniq_rate): (u32, f64, f64, f64, f64) = conn.query_row(
         "SELECT COUNT(*),
                 COALESCE(AVG(base_score_total), 0),
+                COALESCE(AVG(flat_penalty_score), 0),
                 COALESCE(AVG(base_score_unique), 0),
                 COALESCE(AVG(unique_procced), 0)
          FROM uma_race_entries
          WHERE trained_chara_id = ?1 AND distance_type = ?2 AND used_parfait = 0",
         params![trained_chara_id, distance_type],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
     )?;
 
     let style_comp: String = conn
@@ -110,7 +111,12 @@ fn load_snapshot_stats(
         skill_count: equipped.len() as u32,
         races,
         unique_rate: (uniq_rate * 1000.0).round() / 10.0,
-        avg_score: normalize_fair_score(avg_base.round() as i64, opp_rate, latest_bonus) as i32,
+        avg_score: normalize_fair_score_with_penalty(
+            avg_base.round() as i64,
+            avg_pen.round() as i64,
+            opp_rate,
+            latest_bonus,
+        ) as i32,
         avg_unique: normalize_fair_score(avg_uniq.round() as i64, opp_rate, latest_bonus) as i32,
         style_comp,
         skill_rates,
